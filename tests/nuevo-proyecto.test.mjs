@@ -134,6 +134,12 @@ describe('§8 · .githooks/pre-push', () => {
     assert.match(result.stderr, /No se hace push a main/);
   });
 
+  test('frena el push a master', () => {
+    const result = push(`refs/heads/master ${SHA} refs/heads/master ${ZERO}\n`);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /No se hace push a master/);
+  });
+
   test('deja pasar el push de una rama', () => {
     assert.equal(push(`refs/heads/feat/1-x ${SHA} refs/heads/feat/1-x ${ZERO}\n`).status, 0);
   });

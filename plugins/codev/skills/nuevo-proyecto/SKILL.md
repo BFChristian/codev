@@ -38,6 +38,6 @@ El estilo `codev` define cómo se cuenta cada paso: el plan antes de editar, un 
    - Al terminar, buscá `{{` en los archivos creados: no tiene que quedar ninguno.
 6. **Activá el hook en este clon:** `git config core.hooksPath .githooks`.
 7. **Commit y entrega.** Mensaje: `chore: flujo de trabajo con codev`.
-   - **Repo vacío:** hacé el commit en `main`. No hagas push: la guarda lo frena. Christian hace el primer push con `ALLOW_MAIN_PUSH=1 git push -u origin main`, porque el hook ya está activo. Si no hay remoto, primero tiene que crear el repo en GitHub y sumarlo con `git remote add origin <url>`.
+   - **Repo vacío:** hacé el commit en `main`. No hagas push: la guarda lo frena. Christian hace el primer push, porque el hook ya está activo. En PowerShell: `$env:ALLOW_MAIN_PUSH=1; git push -u origin main; Remove-Item Env:ALLOW_MAIN_PUSH`. En bash: `ALLOW_MAIN_PUSH=1 git push -u origin main`. Si no hay remoto, primero tiene que crear el repo en GitHub y sumarlo con `git remote add origin <url>`.
    - **Repo con commits:** push de la rama (`git push -u origin chore/flujo-codev`) y PR con `gh pr create`, usando la plantilla que acabás de crear. No lleva `Closes`, porque todavía no hay issue. Nunca mergees: el merge lo hace Christian. Si no hay remoto, dejá la rama local y decí qué falta.
 8. **Cerrá con el informe del estilo** y, después, con la lista de clics de la sección «Configuración inicial» de `docs/flujo-de-trabajo.md`, completa y en el mismo orden.

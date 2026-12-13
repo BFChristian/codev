@@ -101,7 +101,7 @@ PR:      título = commit convencional  feat(web): alta de usuario (#12)
 ## Protecciones de `main`
 
 1. **Ruleset «Protect main»** (Settings del repo → Rules): exige PR para cambiar `main`, permite solo merge con squash, bloquea el force push y el borrado de `main`, y no tiene excepciones. En un repo privado, los rulesets necesitan GitHub Pro o un plan de organización. Cuando haya CI, se suma su check como obligatorio.
-2. **Hook local** [`.githooks/pre-push`](../.githooks/pre-push): rechaza los push a `main` antes de que salgan de tu compu. Se activa en cada clon con `git config core.hooksPath .githooks`.
+2. **Hook local** [`.githooks/pre-push`](../.githooks/pre-push): rechaza los push a `main` y a `master` antes de que salgan de tu compu. Se activa en cada clon con `git config core.hooksPath .githooks`.
 3. **Claude Code:** las guardas de codev frenan el push a `main`, el force push, los commits en `main` y el merge de PR. [`.claude/settings.json`](../.claude/settings.json) suma un `deny` de respaldo.
 
 ## Cómo trabajar con Claude
