@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "bfchristian": {
+      "source": {
+        "source": "github",
+        "repo": "BFChristian/codev"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "codev@bfchristian": true
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push origin main)",
+      "Bash(git push origin main *)",
+      "Bash(git push * main)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force)",
+      "Bash(git push * -f)",
+      "Bash(git push --force-with-lease *)",
+      "Bash(gh pr merge *)"
+    ]
+  }
+}

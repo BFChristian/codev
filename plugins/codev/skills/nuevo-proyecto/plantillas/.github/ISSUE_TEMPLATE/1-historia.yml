@@ -1,0 +1,52 @@
+name: Historia
+description: Algo que una persona puede hacer en {{proyecto}} (historia de usuario).
+title: "Historia: "
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Una historia por comportamiento. Si pasa de 5 puntos, partila en sub-issues. Guía: `docs/flujo-de-trabajo.md`.
+  - type: textarea
+    id: historia
+    attributes:
+      label: Historia
+      description: Quién, qué y para qué.
+      value: |
+        **Como**
+        **quiero**
+        **para**
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      description: Escenarios en Gherkin. Después pasan a `{{carpeta_features}}/<n>-<slug>.feature`.
+      render: gherkin
+      value: |
+        Característica:
+
+          Escenario:
+            Dado
+            Cuando
+            Entonces
+    validations:
+      required: true
+  - type: textarea
+    id: documentacion
+    attributes:
+      label: Documentación
+      description: Link a la doc ({{doc}}) y a la sección exacta.
+      placeholder: "- [Título del doc](link) · Sección"
+    validations:
+      required: true
+  - type: textarea
+    id: reglas
+    attributes:
+      label: Reglas y notas
+      description: Límites, textos exactos, decisiones que aplican.
+  - type: textarea
+    id: fuera
+    attributes:
+      label: Fuera de alcance

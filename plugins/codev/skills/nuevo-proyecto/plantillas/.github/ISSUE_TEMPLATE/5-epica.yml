@@ -1,0 +1,35 @@
+name: Épica
+description: Un objetivo grande que se parte en historias y tareas (sub-issues).
+title: "Épica: "
+type: Epic
+body:
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+    validations:
+      required: true
+  - type: textarea
+    id: medicion
+    attributes:
+      label: Cómo se mide
+      value: |
+        | Métrica | Meta | Fuente |
+        | --- | --- | --- |
+        |  |  |  |
+  - type: textarea
+    id: alcance
+    attributes:
+      label: Alcance
+    validations:
+      required: true
+  - type: textarea
+    id: fuera
+    attributes:
+      label: Fuera de alcance
+  - type: textarea
+    id: documentacion
+    attributes:
+      label: Documentación
+    validations:
+      required: true
