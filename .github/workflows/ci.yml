@@ -27,5 +27,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: npm install -g @anthropic-ai/claude-code@latest
+      # Versión fija, para que una versión nueva de la CLI no rompa el check sin que cambie el repo.
+      # Se sube a mano: README, sección «Probar».
+      - run: npm install -g @anthropic-ai/claude-code@2.1.335
       - run: claude plugin validate .
