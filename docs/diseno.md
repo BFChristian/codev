@@ -148,7 +148,7 @@ El número del issue llega en `$ARGUMENTS`; si falta, la skill lo pide. La `desc
 6. Implementá por pasos, con un aviso por paso.
 7. Corré lint, typecheck y tests con los comandos del `CLAUDE.md`. Si algo falla, arreglalo o explicá por qué no.
 8. Llamá a `codev:revisor`. Resolvé cada hallazgo o explicá por qué no. Si eso cambia código, volvé al paso 7.
-9. Hacé commits convencionales, push de la rama y abrí el PR con la plantilla del repo y `Closes #<n>`. Nunca mergees.
+9. Hacé commits convencionales, push de la rama y abrí el PR con la plantilla del repo y `Closes #<n>`. El título del PR también es un commit convencional con el número del issue, porque el squash lo deja como commit en `main`. Nunca mergees.
 10. Cerrá con el informe del estilo, también en el PR.
 
 Si el trabajo crece más de lo previsto, frená y proponé partir el issue en sub-issues.
@@ -233,7 +233,7 @@ Después crea, en el primer commit si el repo está vacío o en una rama con PR 
 
 Las plantillas salen de Inqüleados (`main`), generalizadas: sin links fijos a Drive ni nada propio de ese proyecto. Viven en `plantillas/` con la misma estructura que quedan en el repo nuevo. El `CLAUDE.md` base se llama `CLAUDE.base.md`, para que Claude Code no lo cargue como instrucciones al trabajar en codev, y la skill lo copia como `CLAUDE.md`. Lo que cambia de un proyecto a otro va en marcadores (`{{proyecto}}`, `{{doc}}`, `{{carpeta_features}}`…) que Claude completa al copiarlas. La tabla de marcadores está en el `SKILL.md`. `tests/nuevo-proyecto.test.mjs` verifica que estén todas las plantillas, que no quede nada de Inqüleados y que cada marcador esté en esa tabla.
 
-- **Repo vacío:** el primer commit va en `main`, y la guarda de §4 lo deja pasar. El push no: lo hace Christian con `ALLOW_MAIN_PUSH=1 git push -u origin main`, porque el hook ya está activo.
+- **Repo vacío:** el primer commit va en `main`, y la guarda de §4 lo deja pasar. El push no: lo hace Christian, porque el hook ya está activo. En PowerShell es `$env:ALLOW_MAIN_PUSH=1; git push -u origin main; Remove-Item Env:ALLOW_MAIN_PUSH`, y en bash, `ALLOW_MAIN_PUSH=1 git push -u origin main`.
 - **Repo con commits:** la rama es `chore/flujo-codev` y el PR no lleva `Closes`, porque todavía no hay issues.
 
 Termina con la lista de clics de la sección «Configuración inicial» de `docs/flujo-de-trabajo.md`, para que quede también en el proyecto:
@@ -241,7 +241,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 - Tipos de issue.
 - Etiquetas `decisión` y `bloqueado`.
 - Project con sus columnas.
-- Solo merge con squash, y borrar la rama al mergear.
+- Solo merge con squash, con el título y la descripción del PR como mensaje, y borrar la rama al mergear.
 - Ruleset «Protect main», después del primer push si el repo empezó vacío.
 - El hook en cada clon nuevo.
 
@@ -272,7 +272,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 ## 10. Cómo se prueba
 
 - `claude plugin validate .` en la raíz valida el catálogo y el plugin.
-- `node --test` corre los tests de las guardas, en local y en CI.
+- `node --test` corre los tests de las guardas y de `nuevo-proyecto`, en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
 - **Mientras se construye:** `claude plugin marketplace add <ruta-a-tu-clon-de-codev>` y `claude plugin install codev@bfchristian`. Con el catálogo en una ruta local, los cambios se cargan con `/reload-plugins`, sin subir la versión.
 - **Ya estable:** `claude plugin marketplace remove bfchristian`, después `claude plugin marketplace add BFChristian/codev` y otra vez `install`. Los catálogos de terceros no se actualizan solos: hay que activar la actualización automática en `/plugin` → Marketplaces, o correr `claude plugin update codev@bfchristian`.
 - Las guardas se prueban en un repo de prueba y no en Inqüleados, porque ahí el `deny` de `.claude/settings.json` frena antes que el hook.
