@@ -132,21 +132,22 @@ No cubre: comandos dentro de otro shell (`bash -c "…"`, `pwsh -c "…"`) ni `g
 ```yaml
 ---
 name: implementar
-description: Implementa un issue de GitHub de punta a punta con el flujo de codev. Uso: /codev:implementar <n>
+description: "Implementa un issue de GitHub de punta a punta con el flujo de codev. Uso: /codev:implementar <n>"
+argument-hint: "<n>"
 disable-model-invocation: true
 ---
 ```
 
-El número del issue llega en `$ARGUMENTS`. El estilo (§3) define cómo se cuenta cada paso.
+El número del issue llega en `$ARGUMENTS`; si falta, la skill lo pide. La `description` va entre comillas porque contiene `: `. El estilo (§3) define cómo se cuenta cada paso.
 
 1. Leé el `CLAUDE.md` del proyecto: sus reglas ganan sobre las de este flujo.
-2. Leé el issue con sus comentarios (`gh issue view <n> --comments`), sus bloqueos (`gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by`) y la doc que enlaza. Frená si tiene bloqueos abiertos, si tiene la etiqueta `decisión` o si contradice su doc.
+2. Leé el issue con sus etiquetas y comentarios (`gh issue view <n> --json title,state,labels,body,comments`), sus bloqueos (`gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by`) y la doc que enlaza. Frená si tiene bloqueos abiertos, si tiene la etiqueta `decisión` o si contradice su doc. No se usa `--comments` porque, fuera de una terminal, `gh` muestra solo los comentarios.
 3. Mostrá el plan como dice el estilo, con opciones si las hay, y esperá el OK.
 4. Actualizá `main` y creá la rama `<tipo>/<n>-<slug>`.
-5. Antes del código, pasá los Gherkin del issue al `.feature`, en la ruta que indique el `CLAUDE.md`.
+5. Antes del código, pasá los Gherkin del issue al `.feature`, en la ruta que indique el `CLAUDE.md`. Si el issue no trae Gherkin, se saltea.
 6. Implementá por pasos, con un aviso por paso.
 7. Corré lint, typecheck y tests con los comandos del `CLAUDE.md`. Si algo falla, arreglalo o explicá por qué no.
-8. Llamá a `codev:revisor`. Resolvé cada hallazgo o explicá por qué no.
+8. Llamá a `codev:revisor`. Resolvé cada hallazgo o explicá por qué no. Si eso cambia código, volvé al paso 7.
 9. Hacé commits convencionales, push de la rama y abrí el PR con la plantilla del repo y `Closes #<n>`. Nunca mergees.
 10. Cerrá con el informe del estilo, también en el PR.
 
@@ -158,10 +159,12 @@ Si el trabajo crece más de lo previsto, frená y proponé partir el issue en su
 ---
 name: proponer
 description: Piensa una idea con Christian antes de que exista el issue, con 2 o 3 enfoques y una recomendación.
+when_to_use: Cuando Christian dice «tengo una idea» o «qué te parece si…».
+argument-hint: "<idea>"
 ---
 ```
 
-Claude también puede usarla sola cuando Christian dice «tengo una idea» o «qué te parece si…». No escribe código.
+Claude también puede usarla sola cuando Christian dice «tengo una idea» o «qué te parece si…»: por eso esas frases van en `when_to_use`, que se suma a la descripción en el listado de skills. No escribe código.
 
 1. Entendé la idea. Si falta algo clave, hacé hasta 3 preguntas.
 2. Mirá el repo y la doc del proyecto relacionada, sin leer todo.
@@ -180,19 +183,27 @@ model: sonnet
 ---
 ```
 
-Recibe el número del issue. Lee `git diff main...HEAD` y el issue, y revisa:
+Recibe el número del issue; si no se lo pasan, lo saca del nombre de la rama. Lee lo commiteado (`git diff main...HEAD`), lo que todavía no está commiteado (`git diff HEAD`, `git status --short` y los archivos nuevos) y el issue. Lee las dos cosas porque `implementar` lo llama antes de los commits (§5, pasos 8 y 9). Revisa:
 
-- Que cada criterio del issue tenga código y test, y que exista el `.feature`.
+- Que cada criterio del issue tenga código y test, y que exista el `.feature` si el issue trae Gherkin.
 - Las convenciones y reglas del `CLAUDE.md` del proyecto (lo carga solo, como todo subagente).
 - El alcance: cambios que el issue no pide.
 - Secretos, datos personales y errores sin manejar.
-- La Definition of Done del proyecto.
+- La Definition of Done del proyecto, donde la defina (`CLAUDE.md`, plantilla de PR o su doc). Si no la encuentra, lo dice.
 
-Solo usa Bash para leer (`git diff`, `git log`, `gh issue view`): no edita archivos ni hace commits. Devuelve una tabla y un veredicto, «Listo para PR» o «Corregir antes»:
+Si el issue enlaza un archivo del mismo repo, lee la copia local: no tiene WebFetch. Solo usa Bash para leer (`git diff`, `git log`, `gh issue view`): no edita archivos ni hace commits. Devuelve una tabla y un veredicto, «Listo para PR» o «Corregir antes»:
 
 | Severidad | Archivo:línea | Hallazgo | Sugerencia |
 | --- | --- | --- | --- |
 | Bloqueante · Importante · Menor | | | |
+
+- **Bloqueante:** un criterio del issue sin cumplir, un secreto o dato personal, un error sin manejar que rompe algo o una regla del `CLAUDE.md` que no se respeta.
+- **Importante:** conviene corregirlo en el mismo PR, pero no lo frena.
+- **Menor:** un detalle o una mejora que puede quedar anotada.
+
+El veredicto es «Corregir antes» si hay algún hallazgo Bloqueante; si no, «Listo para PR».
+
+Los subagentes de un plugin no aceptan `hooks` ni `permissionMode`, así que la solo lectura depende de `tools` (sin Edit ni Write) y de sus instrucciones. Las guardas de §4 igual corren en el subagente.
 
 Usa `sonnet` porque la tarea es acotada y cuesta menos. Se puede cambiar.
 
