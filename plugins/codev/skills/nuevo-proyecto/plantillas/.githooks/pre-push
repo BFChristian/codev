@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+# Rechaza los push a main: todo cambio entra por un PR (docs/flujo-de-trabajo.md).
+# Activar en cada clon: git config core.hooksPath .githooks
+# Emergencia o primer push de un repo vacío: ALLOW_MAIN_PUSH=1 git push
+
+[ "${ALLOW_MAIN_PUSH:-0}" = "1" ] && exit 0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "No se hace push a main. Trabajá en una rama <tipo>/<n>-<slug> y abrí un PR." >&2
+    echo "Guía: docs/flujo-de-trabajo.md" >&2
+    exit 1
+  fi
+done
+
+exit 0

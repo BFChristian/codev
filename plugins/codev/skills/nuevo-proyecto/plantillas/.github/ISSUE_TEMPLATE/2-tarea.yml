@@ -1,0 +1,37 @@
+name: Tarea
+description: Trabajo técnico o de producto que no es una historia (infraestructura, datos, configuración).
+type: Task
+body:
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: Qué se logra y por qué hace falta.
+    validations:
+      required: true
+  - type: textarea
+    id: incluye
+    attributes:
+      label: Qué incluye
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: listo
+    attributes:
+      label: Listo cuando
+      description: Cómo se comprueba que está terminada.
+    validations:
+      required: true
+  - type: textarea
+    id: documentacion
+    attributes:
+      label: Documentación
+      description: Link a la doc ({{doc}}) y a la sección, o «No aplica».
+    validations:
+      required: true
+  - type: textarea
+    id: fuera
+    attributes:
+      label: Fuera de alcance

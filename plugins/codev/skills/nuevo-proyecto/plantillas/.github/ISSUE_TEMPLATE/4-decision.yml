@@ -1,0 +1,41 @@
+name: Decisión
+description: Algo de producto, alcance o infraestructura que hay que decidir antes de seguir.
+title: "Decisión: "
+type: Task
+labels: ["decisión"]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué hay que decidir
+    validations:
+      required: true
+  - type: textarea
+    id: opciones
+    attributes:
+      label: Opciones
+      value: |
+        | Opción | A favor | En contra |
+        | --- | --- | --- |
+        |  |  |  |
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+  - type: textarea
+    id: impacta
+    attributes:
+      label: Impacta en
+      description: Issues que dependen de esta decisión. Sumalos también como «Blocked by» en esos issues.
+  - type: textarea
+    id: documentacion
+    attributes:
+      label: Documentación
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        **Cómo se cierra:** comentar lo decidido con la fecha, actualizar la doc ({{doc}}) o sumar un ADR si es una decisión técnica, y cerrar el issue.

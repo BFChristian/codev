@@ -26,7 +26,7 @@ codev/
 │   │   ├── proponer/SKILL.md           # §6 · /codev:proponer <idea>
 │   │   └── nuevo-proyecto/             # §8 · /codev:nuevo-proyecto
 │   │       ├── SKILL.md
-│   │       └── plantillas/
+│   │       └── plantillas/             # misma estructura que en el repo nuevo
 │   └── agents/revisor.md               # §7 · codev:revisor
 ├── .github/workflows/ci.yml            # §10 · node --test y validate en cada PR
 ├── tests/                              # node --test, sin dependencias
@@ -209,7 +209,15 @@ Usa `sonnet` porque la tarea es acotada y cuesta menos. Se puede cambiar.
 
 ## 8. Skill `nuevo-proyecto`
 
-Prepara un repo vacío o recién creado con el flujo. Primero pregunta:
+```yaml
+---
+name: nuevo-proyecto
+description: "Prepara un repo nuevo con el flujo de codev: plantillas, CLAUDE.md y protecciones de main. Uso: /codev:nuevo-proyecto"
+disable-model-invocation: true
+---
+```
+
+Prepara un repo vacío o recién creado con el flujo. Primero pregunta, todo junto:
 
 - Nombre y descripción del proyecto, e idioma.
 - Dónde vive la doc: Drive, Notion o el repo.
@@ -217,15 +225,25 @@ Prepara un repo vacío o recién creado con el flujo. Primero pregunta:
 
 Después crea, en el primer commit si el repo está vacío o en una rama con PR si no:
 
-- `.github/ISSUE_TEMPLATE/` (historia, tarea, bug, decisión y épica) y `pull_request_template.md`.
-- `.githooks/pre-push`.
+- `.github/ISSUE_TEMPLATE/` (historia, tarea, bug, decisión y épica, y un `config.yml` sin issues en blanco y con el link a la doc) y `pull_request_template.md`.
+- `.githooks/pre-push`, que activa en el clon con `git config core.hooksPath .githooks`.
 - `docs/flujo-de-trabajo.md` y `docs/adr/0000-plantilla.md`.
 - El `CLAUDE.md` base de §9.
-- `.claude/settings.json` con codev activado y el `deny` de respaldo.
+- `.claude/settings.json` con codev activado y el `deny` de respaldo. «Activado» quiere decir `enabledPlugins` con `codev@bfchristian` y el catálogo `BFChristian/codev` en `extraKnownMarketplaces`, para que otra compu ofrezca instalarlo al abrir el repo.
 
-Las plantillas salen de Inqüleados (`main`), generalizadas: sin links fijos a Drive ni nada propio de ese proyecto.
+Las plantillas salen de Inqüleados (`main`), generalizadas: sin links fijos a Drive ni nada propio de ese proyecto. Viven en `plantillas/` con la misma estructura que quedan en el repo nuevo. El `CLAUDE.md` base se llama `CLAUDE.base.md`, para que Claude Code no lo cargue como instrucciones al trabajar en codev, y la skill lo copia como `CLAUDE.md`. Lo que cambia de un proyecto a otro va en marcadores (`{{proyecto}}`, `{{doc}}`, `{{carpeta_features}}`…) que Claude completa al copiarlas. La tabla de marcadores está en el `SKILL.md`. `tests/nuevo-proyecto.test.mjs` verifica que estén todas las plantillas, que no quede nada de Inqüleados y que cada marcador esté en esa tabla.
 
-Termina con la lista de clics que hay que hacer en GitHub: tipos de issue, Project con sus columnas, solo merge con squash, borrar la rama al mergear y ruleset «Protect main».
+- **Repo vacío:** el primer commit va en `main`, y la guarda de §4 lo deja pasar. El push no: lo hace Christian con `ALLOW_MAIN_PUSH=1 git push -u origin main`, porque el hook ya está activo.
+- **Repo con commits:** la rama es `chore/flujo-codev` y el PR no lleva `Closes`, porque todavía no hay issues.
+
+Termina con la lista de clics de la sección «Configuración inicial» de `docs/flujo-de-trabajo.md`, para que quede también en el proyecto:
+
+- Tipos de issue.
+- Etiquetas `decisión` y `bloqueado`.
+- Project con sus columnas.
+- Solo merge con squash, y borrar la rama al mergear.
+- Ruleset «Protect main», después del primer push si el repo empezó vacío.
+- El hook en cada clon nuevo.
 
 ## 9. Flujo base y proyecto
 
