@@ -12,7 +12,7 @@ Suite de Claude Code para programar con un co-desarrollador: plan antes de codea
 | `/codev:implementar <n>` | Vos | Lleva un issue de punta a punta hasta el PR |
 | `/codev:proponer <idea>` | Vos o Claude | Piensa una idea con 2 o 3 enfoques y redacta el issue |
 | `codev:revisor` | Claude, antes del PR | Revisión independiente del diff |
-| `/codev:nuevo-proyecto` | Vos | Prepara un repo nuevo con el mismo flujo |
+| `/codev:nuevo-proyecto` | Vos | Prepara un repo nuevo con el mismo flujo (llega con el #3) |
 | Guardas | Siempre | Frenan el push a `main`, el force push, los commits en `main` y el merge de PR |
 
 ## Instalar (desde la v0.1)
@@ -23,6 +23,12 @@ claude plugin install codev@bfchristian
 ```
 
 Al abrir una sesión nueva, `/output-style` muestra `codev:codev` activo.
+
+## Usar
+
+- `/codev:implementar 12` lleva el issue #12 hasta el PR. Frena si el issue tiene bloqueos abiertos, y antes de tocar archivos muestra el plan y espera tu OK.
+- `/codev:proponer <idea>` piensa la idea con vos: da 2 o 3 enfoques con una recomendación y redacta el issue, que crea solo con tu OK. Claude también la usa solo cuando le decís «tengo una idea» o «qué te parece si…».
+- `codev:revisor` revisa la rama contra su issue y el `CLAUDE.md` del proyecto. Lo llama `implementar` antes del PR, y también se lo podés pedir vos («revisá la rama con codev:revisor»). Devuelve una tabla de hallazgos y un veredicto, sin tocar archivos.
 
 ## Actualizar
 

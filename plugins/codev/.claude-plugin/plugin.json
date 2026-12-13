@@ -1,6 +1,6 @@
 {
   "name": "codev",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Co-desarrollador: plan antes de codear, opciones, un aviso por paso, informe al cerrar y guardas que protegen main",
   "author": {
     "name": "Christian"
