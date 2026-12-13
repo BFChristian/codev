@@ -28,6 +28,7 @@ codev/
 │   │       ├── SKILL.md
 │   │       └── plantillas/
 │   └── agents/revisor.md               # §7 · codev:revisor
+├── .github/workflows/ci.yml            # §10 · node --test y validate en cada PR
 ├── tests/                              # node --test, sin dependencias
 └── docs/diseno.md                      # este doc
 ```
@@ -98,7 +99,7 @@ El estilo es una instrucción, no una garantía. Lo que no puede fallar va en §
 
 ## 4. Guardas
 
-Hook `PreToolUse` con matcher `Bash` que corre `node "${CLAUDE_PLUGIN_ROOT}/scripts/guard-git.mjs"`. El script lee por stdin el JSON de la llamada (`tool_input.command`) y decide. Si bloquea, sale con código 2 y escribe por stderr, en español, qué hacer en su lugar. Es Node sin dependencias, así funciona en cualquier sistema operativo.
+Hook `PreToolUse` con matcher `Bash|PowerShell` que corre `node` con `args: ["${CLAUDE_PLUGIN_ROOT}/scripts/guard-git.mjs"]`. Es la forma exec, la que recomienda la doc oficial cuando hay rutas con placeholders: la ruta llega como un solo argumento, sin comillas. El matcher incluye `PowerShell` porque en Windows Claude también puede correr git desde esa herramienta. El script lee por stdin el JSON de la llamada (`tool_input.command` y `cwd`) y decide. Si bloquea, sale con código 2 y escribe por stderr, en español, qué hacer en su lugar. Es Node sin dependencias, así funciona en cualquier sistema operativo.
 
 Las ramas protegidas son `main` y `master`.
 
@@ -115,6 +116,16 @@ Las ramas protegidas son `main` y `master`.
 | JSON inválido o sin `tool_input.command` | Deja pasar | — |
 
 Cada fila es un caso de test en `tests/guard-git.test.mjs`.
+
+Además, con su test:
+
+- Cuentan como force los flags juntos (`-uf`) y el refspec con `+`. `refs/heads/main` vale igual que `main`.
+- La rama y los commits se leen del repo donde corre cada parte: se siguen `cd` y `git -C`.
+- Si la cadena crea o cambia de rama (`git switch -c`, `git checkout -b`, `git switch main`), las partes siguientes se evalúan en esa rama. Así `git switch -c feat/x && git commit` pasa.
+- El texto entre comillas no se evalúa como comando (`echo "git push origin main"` pasa) y se ignoran las redirecciones (`2>&1`).
+- `gh` llamado por ruta (`& "…\gh.exe" pr merge`) y las mutaciones `mergePullRequest` y `enablePullRequestAutoMerge` de `gh api graphql` también se frenan.
+
+No cubre: comandos dentro de otro shell (`bash -c "…"`, `pwsh -c "…"`) ni `git push --all` o `--mirror`.
 
 ## 5. Skill `implementar`
 
