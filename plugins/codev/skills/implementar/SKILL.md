@@ -25,7 +25,7 @@ El estilo `codev` define cómo se cuenta cada paso: el plan antes de editar, un 
 6. **Implementá por pasos**, con un aviso por paso.
 7. **Corré lint, typecheck y tests** con los comandos del `CLAUDE.md`. Si algo falla, arreglalo o explicá por qué no.
 8. **Llamá al subagente `codev:revisor`** con el número del issue. Resolvé cada hallazgo o explicá por qué no. Si cambiaste código, volvé a correr el paso 7.
-9. **Hacé commits convencionales** con el número del issue (`feat(<área>): <qué> (#<n>)`). Hacé push de la rama (`git push -u origin <rama>`) y abrí el PR con `gh pr create`. Usá la plantilla del repo (`.github/pull_request_template.md`) si existe, y poné `Closes #<n>`. Nunca mergees: el merge lo hace Christian.
+9. **Hacé commits convencionales** con el número del issue (`feat(<área>): <qué> (#<n>)`). Hacé push de la rama (`git push -u origin <rama>`) y abrí el PR con `gh pr create`. El título del PR también es un commit convencional con el número del issue, porque el merge con squash lo deja como commit en `main`. Usá la plantilla del repo (`.github/pull_request_template.md`) si existe, y poné `Closes #<n>`. Nunca mergees: el merge lo hace Christian.
 10. **Cerrá con el informe del estilo** y pasalo también al PR.
 
 Si el trabajo crece más de lo previsto, frená y proponé partir el issue en sub-issues.
