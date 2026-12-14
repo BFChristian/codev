@@ -12,7 +12,7 @@
 - Rama `<tipo>/<n>-<slug>` desde `main` actualizado.
 - Commits convencionales: `feat(estilo): <qué> (#n)`. Áreas: `catalogo`, `estilo`, `guardas`, `skills`, `agentes`, `docs`, `ci`.
 - Nunca hagas push a `main` ni force push, y nunca mergees un PR: el merge lo hace Christian, con squash.
-- Un PR por issue, con `Closes #n`, qué cambia, cómo se probó y las secciones de `docs/diseno.md` que implementa.
+- Un PR por issue. Su título es un commit convencional, porque el squash lo deja como commit en `main`. Lleva `Closes #n`, qué cambia, cómo se probó y las secciones de `docs/diseno.md` que implementa.
 - Mientras codev no esté cargado en la sesión, trabajá igual como dice su estilo (`docs/diseno.md` §3): plan y espera del OK, un aviso por paso e informe al cerrar.
 
 ## Convenciones
@@ -24,5 +24,5 @@
 
 ## Comandos
 
-- `node --test` · tests de las guardas
+- `node --test` · tests de las guardas y de `nuevo-proyecto`
 - `claude plugin validate .` · valida el catálogo y el plugin
