@@ -2,7 +2,7 @@
 
 Suite de Claude Code para programar con un co-desarrollador: plan antes de codear, opciones, un aviso por paso e informe al cerrar. Es un plugin con un estilo de salida, skills, un subagente revisor y guardas que protegen `main`.
 
-**Estado:** en construcción, hacia la v0.1. El diseño está en [docs/diseno.md](docs/diseno.md).
+**Estado:** v0.3.1, primera versión estable. El diseño está en [docs/diseno.md](docs/diseno.md).
 
 ## Qué trae
 
@@ -15,7 +15,7 @@ Suite de Claude Code para programar con un co-desarrollador: plan antes de codea
 | `/codev:nuevo-proyecto` | Vos | Prepara un repo nuevo con el mismo flujo: plantillas, `CLAUDE.md` y protecciones de `main` |
 | Guardas | Siempre | Frenan el push a `main`, el force push, los commits en `main` y el merge de PR |
 
-## Instalar (desde la v0.1)
+## Instalar
 
 ```bash
 claude plugin marketplace add BFChristian/codev
