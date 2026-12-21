@@ -1,0 +1,199 @@
+# codev · arquitectura
+
+Cómo está armado codev por dentro: qué piezas tiene, quién llama a quién, qué ocupa contexto y cómo deciden las guardas. Para usarlo, mirá la [guía de uso](uso.md). El texto completo de cada pieza y el porqué de cada decisión están en el [diseño](diseno.md), que es la fuente de verdad.
+
+## Quién llama a quién
+
+```mermaid
+flowchart TB
+    C(["Christian"])
+    subgraph SP["Sesión principal"]
+        direction LR
+        ST["Estilo codev"]
+        IM["implement"]
+        PR["propose"]
+        NP["new-project"]
+    end
+    PL["planner<br/>Opus · solo lectura"]
+    DV["dev<br/>Sonnet · edita, sin git"]
+    RV["reviewer<br/>Opus · solo lectura"]
+    HK{{"Guardas"}}
+    GH[("GitHub")]
+
+    C <-->|"chat"| SP
+    IM -->|"pide el plan"| PL
+    IM -->|"encarga cada bloque"| DV
+    IM -->|"pide la revisión"| RV
+    IM -.->|"si no hay issue"| PR
+    SP -->|"Bash o PowerShell"| HK
+    PL -->|"Bash"| HK
+    DV -->|"Bash"| HK
+    RV -->|"Bash"| HK
+    HK -->|"git y gh que pasan"| GH
+```
+
+- **La sesión principal es el maestro.** Es la única que habla con Christian: usa las skills, reparte el trabajo, revisa lo que vuelve y hace los commits, el push y el PR.
+- **Los subagentes trabajan para ella** y nunca hablan con Christian. Ninguno tiene la herramienta `Agent`, así que no lanzan otros subagentes.
+- **Las guardas miran cada comando** de Bash o PowerShell, también los que corren los subagentes, y frenan los que rompen una regla de git.
+- **`implement` es la única skill que orquesta.** `propose` y `new-project` las hace la sesión principal sola.
+
+## Qué ocupa contexto
+
+Lo que está siempre en el contexto se paga en cada turno. Por eso las descripciones de las skills y los subagentes son cortas.
+
+| Pieza | Siempre en el contexto | A pedido |
+| --- | --- | --- |
+| Estilo `codev` | Su texto entero, en el prompt de sistema | — |
+| `implement` · `propose` | Nombre, descripción y `when_to_use`, en el listado de skills | El `SKILL.md` entero, cuando se usan. Queda en la conversación |
+| `new-project` | Nada: tiene `disable-model-invocation` | El `SKILL.md`, cuando escribís `/codev:new-project` |
+| `planner` · `dev` · `reviewer` | Nombre y descripción, en el listado de subagentes | Sus instrucciones, en el contexto propio de cada subagente, no en el de la sesión |
+| Guardas | Nada: corren fuera del modelo | El mensaje, solo si frenan un comando |
+
+Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del proyecto, recibe el encargo y gasta sus propios tokens. Por eso son tres y no uno por tarea.
+
+## Piezas
+
+### Estilo `codev`
+
+- **Archivo:** `plugins/codev/output-styles/codev.md` ([diseño §3](diseno.md#3-estilo-codev)).
+- **Cuándo:** en toda sesión de un repo con codev activado. `force-for-plugin` lo prende solo y `keep-coding-instructions` mantiene las instrucciones de programación de Claude Code.
+- **Qué hace:** define cómo se cuenta el trabajo. Plan por bloques antes de editar, el diff de cada bloque con una pausa para el OK, avisos cuando se desvía e informe al cerrar.
+- **Garantía:** ninguna. Es una instrucción. Lo que no puede fallar va en las guardas.
+
+### `implement` · skill
+
+- **Archivo:** `plugins/codev/skills/implement/SKILL.md` ([diseño §5](diseno.md#5-skill-implement)).
+- **Cuándo:** «implementá el 12», «veamos el ticket del login», «sigamos con el 12» o `/codev:implement <n>`.
+- **Recibe:** un número, una descripción o nada (lo que Christian acaba de pedir).
+- **Hace:** ubica el issue, pide el plan al `planner`, lo explica y espera el OK, guarda el plan en el issue, crea la rama y lleva cada bloque con el `dev`. Después corre los tests completos, pide la revisión al `reviewer` y abre el PR.
+- **Devuelve:** una rama con un commit por bloque, el PR con `Closes #<n>` y el informe.
+- **Modelo y herramientas:** los de la sesión.
+
+### `propose` · skill
+
+- **Archivo:** `plugins/codev/skills/propose/SKILL.md` ([diseño §6](diseno.md#6-skill-propose)).
+- **Cuándo:** «tengo una idea…», «¿qué te parece si…?» o `/codev:propose <idea>`.
+- **Hace:** hasta 3 preguntas, una mirada al repo y la doc, 2 o 3 enfoques en una tabla y una recomendación. No escribe código.
+- **Devuelve:** el issue redactado con la plantilla del repo, que crea con `gh issue create` solo con el OK.
+
+### `new-project` · skill
+
+- **Archivo:** `plugins/codev/skills/new-project/` ([diseño §8](diseno.md#8-skill-new-project)).
+- **Cuándo:** solo con `/codev:new-project`, en un repo vacío o recién creado.
+- **Hace:** pregunta el nombre, la doc y el stack, y copia las plantillas de `plantillas/` completando los marcadores (`{{proyecto}}`, `{{doc}}`…).
+- **Devuelve:** el primer commit (repo vacío) o un PR desde `chore/flujo-codev` (repo con commits), y la lista de lo que se configura a mano en GitHub.
+
+### `planner` · subagente
+
+- **Archivo:** `plugins/codev/agents/planner.md` ([diseño §7.1](diseno.md#71-planner)).
+- **Modelo:** Opus, esfuerzo alto.
+- **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa solo para leer.
+- **Recibe:** el número del issue y, si se retoma o hay que ajustar, lo que ya está hecho o el pedido de cambio.
+- **Hace:** lee el `CLAUDE.md`, el issue con sus comentarios y bloqueos, la doc que nombra y el código justo. Frena si hay bloqueos abiertos, la etiqueta `decisión` o una contradicción con la doc.
+- **Devuelve:** el plan en bloques (qué, archivos y cómo se prueba), marcando los chicos y los delicados, con opciones, dudas, supuestos y lo que queda fuera de alcance.
+
+### `dev` · subagente
+
+- **Archivo:** `plugins/codev/agents/dev.md` ([diseño §7.2](diseno.md#72-dev)).
+- **Modelo:** Sonnet, esfuerzo alto. Opus en los bloques delicados, si Christian dice que sí.
+- **Herramientas:** `Read`, `Glob`, `Grep`, `Edit`, `Write` y `Bash`. No usa git para cambiar nada.
+- **Recibe:** el issue, el bloque, lo que no hay que tocar y los comandos de test. Desde el segundo bloque, la sesión principal lo retoma con `SendMessage`, así no relee todo.
+- **Hace:** solo ese bloque, con sus tests. Corre tests, lint y typecheck. Si tiene que tocar algo fuera del encargo o sumar una dependencia, frena y pregunta.
+- **Devuelve:** qué hizo y por qué, los archivos, el resultado de las pruebas, las decisiones y las dudas, sin el diff: el diff lo lee la sesión principal del repo.
+
+### `reviewer` · subagente
+
+- **Archivo:** `plugins/codev/agents/reviewer.md` ([diseño §7.3](diseno.md#73-reviewer)).
+- **Modelo:** Opus, esfuerzo alto. Con otro modelo que el `dev`, no comparte sus puntos ciegos.
+- **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa solo para leer.
+- **Recibe:** el número del issue, o lo saca del nombre de la rama.
+- **Hace:** compara lo commiteado y lo que no contra el issue, el plan, el `CLAUDE.md` y la Definition of Done. Busca alcance de más, secretos, datos personales y errores sin manejar.
+- **Devuelve:** una tabla de hallazgos (Bloqueante, Importante o Menor) y un veredicto: «Listo para PR» o «Corregir antes».
+
+### Guardas · hook
+
+- **Archivos:** `plugins/codev/hooks/hooks.json` y `plugins/codev/scripts/guard-git.mjs` ([diseño §4](diseno.md#4-guardas)).
+- **Cuándo:** antes de cada llamada a Bash o PowerShell (`PreToolUse`), en la sesión principal y en los subagentes.
+- **Hace:** decide si el comando rompe una regla de git (ver abajo). Es Node sin dependencias, así corre igual en cualquier sistema.
+- **Devuelve:** nada si pasa. Si frena, sale con código 2 y le explica a Claude, en español, qué hacer en su lugar.
+
+## Guardas
+
+El script recibe por stdin el JSON de la llamada (`tool_input.command` y `cwd`), parte el comando en los comandos encadenados y mira cada uno. Ante cualquier duda, deja pasar.
+
+```mermaid
+flowchart TD
+    IN["Comando de Bash o PowerShell"] --> V{"¿Trae un comando<br/>y menciona git o gh?"}
+    V -->|"no"| OK(["Pasa"])
+    V -->|"sí"| P["Lo parte en comandos encadenados"]
+    P --> NX{"¿Qué es esta parte?"}
+    NX -->|"cd"| DIR["Anota la carpeta<br/>donde corre lo que sigue"] --> SIG
+    NX -->|"git switch o checkout"| SW["Anota la rama<br/>para lo que sigue"] --> SIG
+    NX -->|"git push"| F{"¿Es force?"}
+    F -->|"sí"| B1(["Frena: no se reescribe<br/>historia publicada"])
+    F -->|"no"| DST{"¿El destino es<br/>main o master?"}
+    DST -->|"sí"| B2(["Frena: rama y PR"])
+    DST -->|"no"| SIG
+    NX -->|"git commit"| CM{"¿Está en main o master<br/>y el repo ya tiene commits?"}
+    CM -->|"sí"| B3(["Frena: creá la rama primero"])
+    CM -->|"no"| SIG
+    NX -->|"merge de un PR con gh"| B4(["Frena: el merge<br/>lo hace Christian"])
+    NX -->|"otra cosa"| SIG{"¿Quedan partes?"}
+    SIG -->|"sí"| NX
+    SIG -->|"no"| OK
+```
+
+- **Force** es `--force`, `-f` (también junto a otros flags, como `-uf`), `--force-with-lease`, `--force-if-includes` o un refspec que empieza con `+`.
+- **El destino** sale del refspec (`HEAD:main`, `refs/heads/main`) o, si no hay, de la rama actual.
+- **La rama actual y si hay commits** se leen del repo donde corre cada parte: el de la carpeta que dejó el último `cd`, o el de `git -C <ruta>`.
+- **Merge con gh** es `gh pr merge`, `gh api …/pulls/<n>/merge` o las mutaciones `mergePullRequest` y `enablePullRequestAutoMerge` de GraphQL, también con `gh` llamado por ruta.
+- **No cubre** comandos dentro de otro shell (`bash -c "…"`, `pwsh -c "…"`) ni `git push --all` o `--mirror`.
+
+Cada caso tiene su test en `tests/guard-git.test.mjs`, y la tabla completa está en el [diseño, §4](diseno.md#4-guardas).
+
+## Dónde queda el estado
+
+codev no guarda nada propio en el repo ni en la compu: todo queda en git y en GitHub, así se puede seguir desde otra compu o en otra sesión.
+
+| Qué | Dónde |
+| --- | --- |
+| El plan aprobado | Un comentario del issue que empieza con `<!-- codev:plan -->` |
+| Los bloques hechos | Los commits de la rama, uno por bloque |
+| El bloque en curso | Los cambios sin commitear |
+| La revisión y el informe | El PR |
+
+## Dónde se activa
+
+```mermaid
+flowchart LR
+    GHR[("GitHub<br/>BFChristian/codev")]
+    subgraph PC["Tu compu, una vez"]
+        CAT["Catálogo bfchristian<br/>~/.claude/plugins/marketplaces"]
+        CACHE["codev, la versión instalada<br/>~/.claude/plugins/cache"]
+    end
+    subgraph REPOS["Cada repo, en su .claude/settings.json"]
+        R1["Proyecto de desarrollo<br/>codev activado"]
+        R2["Repo de QA<br/>sin codev"]
+        R3["codev, el kit<br/>sin codev"]
+    end
+    GHR -->|"marketplace update"| CAT
+    CAT -->|"plugin update"| CACHE
+    CACHE -->|"se carga"| R1
+```
+
+- **El plugin vive una vez por compu,** en la caché, y lo comparten todos los repos donde está activado.
+- **Cada repo decide si lo usa,** con `enabledPlugins` en su `.claude/settings.json`, que se commitea. Ese archivo no guarda la versión.
+- **Por qué por repo:** el estilo se prende en toda sesión donde el plugin está activo, e `implement` se dispara hablando. A nivel usuario se metería en repos que trabajan distinto, como los de QA.
+- **Lo que se pierde:** las guardas tampoco corren en los repos sin codev.
+
+Cómo instalarlo y actualizarlo está en el [README](../README.md#instalar). La decisión completa, con lo que se descartó, en el [diseño, §9](diseno.md#9-flujo-base-y-proyecto).
+
+## Tests y CI
+
+| Archivo | Qué verifica |
+| --- | --- |
+| `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas y `gh` por ruta |
+| `tests/new-project.test.mjs` | Que estén todas las plantillas, que no quede nada de Inqüleados, que cada marcador esté en la tabla del `SKILL.md` y que el hook `pre-push` sea ejecutable |
+| `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, modelos y esfuerzo, y herramientas de cada subagente |
+
+El CI corre `node --test` y `claude plugin validate .` en cada PR, con una versión fija de Claude Code que se sube a mano en `.github/workflows/ci.yml`.

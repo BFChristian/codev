@@ -2,6 +2,8 @@
 
 Versión 0.2 · 21 dic 2026. Es la fuente de verdad del plugin: los issues apuntan a sus secciones. Si algo cambia al implementarlo, se actualiza este doc en el mismo PR.
 
+Para usarlo, la [guía de uso](uso.md). Para ver cómo está armado, con diagramas, la [arquitectura](arquitectura.md). Para instalarlo y actualizarlo, el [README](../README.md).
+
 ## En corto
 
 - **codev** es una suite de Claude Code para programar con un co-desarrollador, como en pair programming: muestra el plan por bloques, propone opciones, enseña el diff de cada bloque antes de seguir y cierra con un informe.
@@ -36,7 +38,10 @@ codev/
 │       └── reviewer.md                 # §7.3 · codev:reviewer
 ├── .github/workflows/ci.yml            # §10 · node --test y validate en cada PR
 ├── tests/                              # node --test, sin dependencias
-└── docs/diseno.md                      # este doc
+└── docs/
+    ├── diseno.md                       # este doc
+    ├── uso.md                          # guía de uso
+    └── arquitectura.md                 # piezas, contexto y guardas, con diagramas
 ```
 
 ## 2. Piezas
@@ -331,7 +336,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 | Nunca push a `main` ni merge (guardas) | Stack y comandos |
 | Estilo, subagentes, skills y plantillas | Reglas del dominio |
 
-**Dónde se activa.** Por repo, no a nivel usuario: `claude plugin install codev@bfchristian --scope project`, o `claude plugin enable codev@bfchristian --scope project` si ya está instalado, lo deja en el `.claude/settings.json` del repo. Si estaba a nivel usuario, se desactiva con `claude plugin disable codev@bfchristian --scope user`, después de activarlo en cada repo. `new-project` (§8) ya lo deja activado.
+**Dónde se activa.** Por repo, no a nivel usuario: `claude plugin install codev@bfchristian --scope project`, o `claude plugin enable codev@bfchristian --scope project` si ya está instalado, lo deja en el `.claude/settings.json` del repo. Si estaba a nivel usuario, se desactiva con `claude plugin disable codev@bfchristian --scope user`, después de activarlo en cada repo. `new-project` (§8) ya lo deja activado. En este repo no se activa: es el kit, y se prueba en un repo de prueba (§10).
 
 - **Por qué:** el estilo se fuerza en toda sesión donde el plugin está activo, e `implement` se dispara hablando. Activado a nivel usuario, se metería en sesiones de otros repos, como los de QA, que trabajan en su propio repo de automatización.
 - **En contra:** las guardas (§4) también corren solo en los repos activados. En los demás no frenan el push a `main`.
@@ -354,7 +359,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 
 - `claude plugin validate .` en la raíz valida el catálogo y el plugin.
 - `node --test` corre los tests de las guardas, de `new-project` y de los subagentes y las skills (`tests/agents-and-skills.test.mjs`: nombres, modelos y herramientas), en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
-- **Mientras se construye:** `claude plugin marketplace add <ruta-a-tu-clon-de-codev>` y `claude plugin install codev@bfchristian`. Con el catálogo en una ruta local, los cambios se cargan con `/reload-plugins`, sin subir la versión.
+- **Mientras se construye:** `claude plugin marketplace add <ruta-a-tu-clon-de-codev>` y, desde un repo de prueba, `claude plugin install codev@bfchristian --scope project`. En este repo no se activa: es el kit. Con el catálogo en una ruta local, los cambios se cargan con `/reload-plugins`, sin subir la versión.
 - **Ya estable:** `claude plugin marketplace remove bfchristian`, después `claude plugin marketplace add BFChristian/codev` y otra vez `install` en cada repo, con `--scope project` (§9). Los catálogos de terceros no se actualizan solos: hay que activar la actualización automática en `/plugin` → Marketplaces, o correr `claude plugin update codev@bfchristian`.
 - Las guardas se prueban en un repo de prueba y no en Inqüleados, porque ahí el `deny` de `.claude/settings.json` frena antes que el hook.
 
