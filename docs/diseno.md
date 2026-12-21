@@ -8,6 +8,7 @@ Versión 0.2 · 21 dic 2026. Es la fuente de verdad del plugin: los issues apunt
 - Es un plugin, `codev`, dentro del catálogo `bfchristian` de este repo.
 - **El maestro es la sesión principal** de Claude Code con el estilo `codev`: es la única que habla con Christian y reparte el trabajo. El `planner` investiga y arma el plan, el `dev` implementa cada bloque y el `reviewer` revisa al final. Los subagentes son pocos porque cada uno arranca sin la conversación y gasta sus propios tokens.
 - A codev se le habla normal: «implementá el 12» o «tengo una idea…». Los comandos con slash existen, pero no hacen falta.
+- **Se activa por repo** (§9), solo en los proyectos de desarrollo: así su estilo y sus skills no se meten en otras sesiones.
 - Los nombres de las piezas van en inglés. Sus descripciones y textos, en español.
 - El plugin trae el **flujo base** y cada proyecto pone lo suyo en su `CLAUDE.md`. **Si chocan, gana el proyecto.**
 - Lo que tiene que pasar siempre va en un hook. Lo demás va en instrucciones.
@@ -330,6 +331,12 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 | Nunca push a `main` ni merge (guardas) | Stack y comandos |
 | Estilo, subagentes, skills y plantillas | Reglas del dominio |
 
+**Dónde se activa.** Por repo, no a nivel usuario: `claude plugin install codev@bfchristian --scope project`, o `claude plugin enable codev@bfchristian --scope project` si ya está instalado, lo deja en el `.claude/settings.json` del repo. Si estaba a nivel usuario, se desactiva con `claude plugin disable codev@bfchristian --scope user`, después de activarlo en cada repo. `new-project` (§8) ya lo deja activado.
+
+- **Por qué:** el estilo se fuerza en toda sesión donde el plugin está activo, e `implement` se dispara hablando. Activado a nivel usuario, se metería en sesiones de otros repos, como los de QA, que trabajan en su propio repo de automatización.
+- **En contra:** las guardas (§4) también corren solo en los repos activados. En los demás no frenan el push a `main`.
+- **Descartado:** un `/codev` que arranque el modo en cada sesión. Habría que escribirlo cada vez y el estilo no se puede prender desde una skill. También se descartó correr la sesión principal como agente (`claude --agent`), porque reemplaza el prompt de Claude Code y en la app de escritorio no se puede activar en medio de una sesión.
+
 `CLAUDE.md` base de un proyecto:
 
 ```markdown
@@ -348,7 +355,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 - `claude plugin validate .` en la raíz valida el catálogo y el plugin.
 - `node --test` corre los tests de las guardas, de `new-project` y de los subagentes y las skills (`tests/agents-and-skills.test.mjs`: nombres, modelos y herramientas), en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
 - **Mientras se construye:** `claude plugin marketplace add <ruta-a-tu-clon-de-codev>` y `claude plugin install codev@bfchristian`. Con el catálogo en una ruta local, los cambios se cargan con `/reload-plugins`, sin subir la versión.
-- **Ya estable:** `claude plugin marketplace remove bfchristian`, después `claude plugin marketplace add BFChristian/codev` y otra vez `install`. Los catálogos de terceros no se actualizan solos: hay que activar la actualización automática en `/plugin` → Marketplaces, o correr `claude plugin update codev@bfchristian`.
+- **Ya estable:** `claude plugin marketplace remove bfchristian`, después `claude plugin marketplace add BFChristian/codev` y otra vez `install` en cada repo, con `--scope project` (§9). Los catálogos de terceros no se actualizan solos: hay que activar la actualización automática en `/plugin` → Marketplaces, o correr `claude plugin update codev@bfchristian`.
 - Las guardas se prueban en un repo de prueba y no en Inqüleados, porque ahí el `deny` de `.claude/settings.json` frena antes que el hook.
 
 ## 11. Después
