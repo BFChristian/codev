@@ -8,5 +8,6 @@
   },
   "homepage": "https://github.com/BFChristian/codev#readme",
   "repository": "https://github.com/BFChristian/codev",
+  "license": "MIT",
   "keywords": ["co-developer", "workflow", "git", "github", "pull-request", "code-review", "output-style", "hooks", "skills"]
 }

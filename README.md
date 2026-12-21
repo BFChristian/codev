@@ -68,3 +68,7 @@ claude plugin validate .      # valida el catálogo y el plugin
 ```
 
 Los dos corren en CI en cada PR. El CI instala una versión fija de Claude Code, para que una versión nueva no rompa el check sin que cambie nada en el repo. Para subirla, cambiá el número en `.github/workflows/ci.yml` (`npm install -g @anthropic-ai/claude-code@<versión>`) y fijate que el check `claude plugin validate` siga en verde.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
