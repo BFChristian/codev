@@ -2,13 +2,16 @@
   "name": "bfchristian",
   "description": "Plugins de Claude Code de Christian",
   "owner": {
-    "name": "Christian"
+    "name": "Christian",
+    "url": "https://github.com/BFChristian"
   },
   "plugins": [
     {
       "name": "codev",
       "source": "./plugins/codev",
-      "description": "Co-desarrollador: plan antes de codear, opciones, un aviso por paso, informe al cerrar y guardas que protegen main"
+      "description": "Co-desarrollador: plan antes de codear, opciones, un aviso por paso, informe al cerrar y guardas que protegen main",
+      "category": "development",
+      "homepage": "https://github.com/BFChristian/codev#readme"
     }
   ]
 }

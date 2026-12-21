@@ -1,10 +1,12 @@
 {
   "name": "codev",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Co-desarrollador: plan antes de codear, opciones, un aviso por paso, informe al cerrar y guardas que protegen main",
   "author": {
-    "name": "Christian"
+    "name": "Christian",
+    "url": "https://github.com/BFChristian"
   },
+  "homepage": "https://github.com/BFChristian/codev#readme",
   "repository": "https://github.com/BFChristian/codev",
-  "keywords": ["workflow", "git", "output-style", "hooks"]
+  "keywords": ["co-developer", "workflow", "git", "github", "pull-request", "code-review", "output-style", "hooks", "skills"]
 }

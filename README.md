@@ -2,7 +2,7 @@
 
 Suite de Claude Code para programar con un co-desarrollador: plan antes de codear, opciones, un aviso por paso e informe al cerrar. Es un plugin con un estilo de salida, skills, un subagente revisor y guardas que protegen `main`.
 
-**Estado:** v0.3.1, primera versión estable. El diseño está en [docs/diseno.md](docs/diseno.md).
+**Estado:** v0.3.2, estable. El diseño está en [docs/diseno.md](docs/diseno.md).
 
 ## Qué trae
 
