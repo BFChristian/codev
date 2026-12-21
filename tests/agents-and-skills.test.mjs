@@ -1,0 +1,113 @@
+// Tests de los subagentes y las skills (docs/diseno.md §5 a §7): nombres en
+// inglés iguales al archivo, modelos y herramientas de cada subagente, y que
+// toda mención `codev:<pieza>` apunte a una pieza que existe.
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PLUGIN = fileURLToPath(new URL('../plugins/codev/', import.meta.url));
+const AGENTS_DIR = join(PLUGIN, 'agents');
+const SKILLS_DIR = join(PLUGIN, 'skills');
+
+const frontmatter = (text) => {
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  assert.ok(match, 'no tiene frontmatter');
+  return Object.fromEntries(
+    match[1].split(/\r?\n/).map((line) => {
+      const at = line.indexOf(':');
+      return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+    }),
+  );
+};
+
+const agents = Object.fromEntries(
+  readdirSync(AGENTS_DIR)
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => {
+      const text = readFileSync(join(AGENTS_DIR, file), 'utf8');
+      return [file.replace(/\.md$/, ''), { text, meta: frontmatter(text) }];
+    }),
+);
+
+const skills = Object.fromEntries(
+  readdirSync(SKILLS_DIR).map((dir) => {
+    const text = readFileSync(join(SKILLS_DIR, dir, 'SKILL.md'), 'utf8');
+    return [dir, { text, meta: frontmatter(text) }];
+  }),
+);
+
+const toolsOf = (name) => agents[name].meta.tools.split(',').map((tool) => tool.trim());
+
+describe('§2 · nombres', () => {
+  test('están las piezas de §2', () => {
+    assert.deepEqual(Object.keys(agents).sort(), ['dev', 'planner', 'reviewer']);
+    assert.deepEqual(Object.keys(skills).sort(), ['implement', 'new-project', 'propose']);
+  });
+
+  test('cada nombre es el del archivo o la carpeta, en minúsculas y con guiones', () => {
+    for (const [name, { meta }] of [...Object.entries(agents), ...Object.entries(skills)]) {
+      assert.equal(meta.name, name);
+      assert.match(name, /^[a-z]+(-[a-z]+)*$/);
+    }
+  });
+
+  test('toda mención codev:<pieza> apunta a una pieza que existe', () => {
+    const known = new Set(['codev', ...Object.keys(agents), ...Object.keys(skills)]);
+    const texts = [
+      ...Object.values(agents).map(({ text }) => text),
+      ...Object.values(skills).map(({ text }) => text),
+      readFileSync(join(PLUGIN, 'output-styles', 'codev.md'), 'utf8'),
+      readFileSync(join(SKILLS_DIR, 'new-project', 'plantillas', 'docs', 'flujo-de-trabajo.md'), 'utf8'),
+    ];
+    for (const text of texts) {
+      // La marca del plan, <!-- codev:plan -->, no es una pieza.
+      for (const [, name] of text.matchAll(/(?<!<!-- )codev:([a-z-]+)/g)) {
+        assert.ok(known.has(name), `codev:${name} no existe`);
+      }
+    }
+  });
+});
+
+describe('§5 · skill implement', () => {
+  const { meta, text } = skills.implement;
+
+  test('se dispara hablando, sin slash', () => {
+    assert.equal(meta['disable-model-invocation'], undefined);
+    assert.ok(meta.when_to_use, 'le falta when_to_use');
+  });
+
+  test('orquesta a los tres subagentes', () => {
+    for (const agent of ['codev:planner', 'codev:dev', 'codev:reviewer']) assert.ok(text.includes(agent), `no llama a ${agent}`);
+  });
+
+  test('guarda el plan con la marca que usan retomar y el reviewer', () => {
+    assert.ok(text.includes('<!-- codev:plan -->'));
+    assert.ok(agents.reviewer.text.includes('<!-- codev:plan -->'));
+  });
+});
+
+describe('§7 · subagentes', () => {
+  test('modelos y esfuerzo de §7.4', () => {
+    assert.equal(agents.planner.meta.model, 'opus');
+    assert.equal(agents.dev.meta.model, 'sonnet');
+    assert.equal(agents.reviewer.meta.model, 'opus');
+    for (const name of Object.keys(agents)) assert.equal(agents[name].meta.effort, 'high', `${name} no tiene effort: high`);
+  });
+
+  test('planner y reviewer son de solo lectura', () => {
+    for (const name of ['planner', 'reviewer']) {
+      for (const tool of ['Edit', 'Write', 'NotebookEdit']) assert.ok(!toolsOf(name).includes(tool), `${name} tiene ${tool}`);
+    }
+  });
+
+  test('dev edita y corre comandos', () => {
+    for (const tool of ['Edit', 'Write', 'Bash']) assert.ok(toolsOf('dev').includes(tool), `dev no tiene ${tool}`);
+  });
+
+  test('ninguno lanza otros subagentes', () => {
+    for (const name of Object.keys(agents)) assert.ok(!toolsOf(name).includes('Agent'), `${name} tiene Agent`);
+  });
+});

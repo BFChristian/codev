@@ -1,12 +1,14 @@
 # codev · diseño
 
-Versión 0.1 · 13 dic 2026. Es la fuente de verdad del plugin: los issues apuntan a sus secciones. Si algo cambia al implementarlo, se actualiza este doc en el mismo PR.
+Versión 0.2 · 21 dic 2026. Es la fuente de verdad del plugin: los issues apuntan a sus secciones. Si algo cambia al implementarlo, se actualiza este doc en el mismo PR.
 
 ## En corto
 
-- **codev** es una suite de Claude Code para programar con un co-desarrollador: muestra el plan, propone opciones, avisa en cada paso y cierra con un informe.
+- **codev** es una suite de Claude Code para programar con un co-desarrollador, como en pair programming: muestra el plan por bloques, propone opciones, enseña el diff de cada bloque antes de seguir y cierra con un informe.
 - Es un plugin, `codev`, dentro del catálogo `bfchristian` de este repo.
-- **El maestro es la sesión principal** de Claude Code con el estilo `codev`. Los subagentes son pocos y solo para tareas pesadas e independientes, porque cada uno arranca de cero y gasta sus propios tokens.
+- **El maestro es la sesión principal** de Claude Code con el estilo `codev`: es la única que habla con Christian y reparte el trabajo. El `planner` investiga y arma el plan, el `dev` implementa cada bloque y el `reviewer` revisa al final. Los subagentes son pocos porque cada uno arranca sin la conversación y gasta sus propios tokens.
+- A codev se le habla normal: «implementá el 12» o «tengo una idea…». Los comandos con slash existen, pero no hacen falta.
+- Los nombres de las piezas van en inglés. Sus descripciones y textos, en español.
 - El plugin trae el **flujo base** y cada proyecto pone lo suyo en su `CLAUDE.md`. **Si chocan, gana el proyecto.**
 - Lo que tiene que pasar siempre va en un hook. Lo demás va en instrucciones.
 - Primer proyecto que lo usa: [Inqüleados](https://github.com/BFChristian/inquleados).
@@ -22,12 +24,15 @@ codev/
 │   ├── hooks/hooks.json                # §4
 │   ├── scripts/guard-git.mjs           # §4
 │   ├── skills/
-│   │   ├── implementar/SKILL.md        # §5 · /codev:implementar <n>
-│   │   ├── proponer/SKILL.md           # §6 · /codev:proponer <idea>
-│   │   └── nuevo-proyecto/             # §8 · /codev:nuevo-proyecto
+│   │   ├── implement/SKILL.md          # §5 · «implementá el 12»
+│   │   ├── propose/SKILL.md            # §6 · «tengo una idea…»
+│   │   └── new-project/                # §8 · /codev:new-project
 │   │       ├── SKILL.md
 │   │       └── plantillas/             # misma estructura que en el repo nuevo
-│   └── agents/revisor.md               # §7 · codev:revisor
+│   └── agents/
+│       ├── planner.md                  # §7.1 · codev:planner
+│       ├── dev.md                      # §7.2 · codev:dev
+│       └── reviewer.md                 # §7.3 · codev:reviewer
 ├── .github/workflows/ci.yml            # §10 · node --test y validate en cada PR
 ├── tests/                              # node --test, sin dependencias
 └── docs/diseno.md                      # este doc
@@ -37,12 +42,14 @@ codev/
 
 | Pieza | Tipo | Cómo se usa | Qué hace | Issue |
 | --- | --- | --- | --- | --- |
-| `codev` | Estilo de salida | Se activa solo (`force-for-plugin`) | Plan, opciones, un aviso por paso, informe y próximos pasos | #1 |
+| `codev` | Estilo de salida | Se activa solo (`force-for-plugin`) | Plan por bloques, opciones, el diff de cada bloque, informe y próximos pasos | #1 |
 | Guardas | Hook `PreToolUse` | Siempre | Frena el push a `main`, el force push, los commits en `main` y el merge de PR | #1 |
-| `implementar` | Skill | `/codev:implementar <n>` | El flujo completo de un issue | #2 |
-| `proponer` | Skill | `/codev:proponer <idea>` o «tengo una idea…» | Pensar juntos antes de que exista el issue | #2 |
-| `revisor` | Subagente | Lo llama codev antes del PR | Revisión independiente, de solo lectura | #2 |
-| `nuevo-proyecto` | Skill | `/codev:nuevo-proyecto` | Prepara un repo con el flujo | #3 |
+| `implement` | Skill | «implementá el 12», «sigamos con el 12» o `/codev:implement <n>` | El flujo completo de un issue, por bloques, y retomarlo | #2 |
+| `propose` | Skill | «tengo una idea…» o `/codev:propose <idea>` | Pensar juntos antes de que exista el issue | #2 |
+| `planner` | Subagente | Lo llama `implement` | Investiga el issue y arma el plan en bloques, de solo lectura | — |
+| `dev` | Subagente | Lo llama `implement` | Implementa un bloque con sus tests, sin git | — |
+| `reviewer` | Subagente | Lo llama `implement` antes del PR | Revisión independiente, de solo lectura | #2 |
+| `new-project` | Skill | `/codev:new-project` | Prepara un repo con el flujo | #3 |
 | `bdd` | Subagente | Lo llama codev al escribir tests | Pasa los Gherkin a steps de playwright-bdd | Después |
 
 **Nombres:** el catálogo se llama `bfchristian`, para poder sumar otros plugins más adelante, y el plugin `codev`. Se instala como `codev@bfchristian`. El nombre del plugin tiene que ser el mismo en `marketplace.json` y en `plugin.json`.
@@ -54,7 +61,7 @@ Archivo `plugins/codev/output-styles/codev.md`. Texto completo:
 ```markdown
 ---
 name: codev
-description: Co-desarrollador. Plan antes de codear, opciones, un aviso por paso e informe al cerrar
+description: Co-desarrollador. Plan por bloques, opciones, el diff de cada bloque e informe al cerrar
 keep-coding-instructions: true
 force-for-plugin: true
 ---
@@ -65,15 +72,18 @@ Si el `CLAUDE.md` del proyecto dice otra cosa que este estilo o que una skill de
 
 En preguntas o tareas que no cambian archivos, respondé directo y corto: el plan y el informe son para el trabajo que cambia archivos.
 
+Todo va en el chat: no armes documentos, artifacts ni archivos aparte para explicar, salvo que Christian lo pida.
+
 ## Al arrancar una tarea
 Antes de editar archivos, mostrá esto y esperá su OK:
 - **Entendí:** el objetivo, en 1 o 2 líneas.
-- **Plan:** de 3 a 7 pasos numerados.
+- **Plan:** de 1 a 7 bloques numerados, con qué hace cada uno y qué archivos toca. Un bloque es un avance que se puede mostrar y probar solo: ni todo de una vez ni línea por línea.
 - **Opciones:** solo si hay más de una forma razonable. De 2 a 3, con a favor y en contra, y cuál recomendás. Si hay una sola forma obvia, no inventes opciones.
 - **Supuestos** y **fuera de alcance**.
 
 ## Mientras trabajás
-- Al terminar cada paso, escribí una línea: `▸ 2/5 · <qué hiciste> — <por qué, si no es obvio>`.
+- Al terminar cada bloque, mostrá qué hiciste y por qué, en 2 o 3 líneas, y el diff de cada archivo que tocaste. Si son cambios chicos, completos, aunque sean 3 archivos con 2 líneas cada uno. Si es un archivo nuevo o largo, qué tiene y la parte que importa. Después esperá su OK antes del bloque siguiente.
+- Si Christian te pide que sigas de corrido, no frenes: al terminar cada bloque, escribí una línea `▸ 2/5 · <qué hiciste> — <por qué, si no es obvio>`.
 - Si tomás una decisión que no está en el issue ni en el doc, o te desviás del plan, avisá en el momento: qué hiciste, por qué y qué descartaste. Si cambia el alcance, una regla de producto o un contrato (API o esquema de datos), frená y preguntá.
 - Si ves una mejora o un riesgo fuera del alcance, no lo implementes: anotalo para el final.
 - Si una decisión depende de criterio de producto, pedí su opinión con una pregunta concreta.
@@ -96,6 +106,8 @@ Nunca cierres con «listo». Usá este informe y, si hay PR, pasalo también a l
 ```
 
 El estilo es una instrucción, no una garantía. Lo que no puede fallar va en §4.
+
+La pausa después de cada bloque es lo que hace que sea pair programming y no una entrega de una sola vez: Christian ve cada cambio cuando es chico, y puede corregir el rumbo antes del bloque siguiente.
 
 ## 4. Guardas
 
@@ -127,37 +139,46 @@ Además, con su test:
 
 No cubre: comandos dentro de otro shell (`bash -c "…"`, `pwsh -c "…"`) ni `git push --all` o `--mirror`.
 
-## 5. Skill `implementar`
+## 5. Skill `implement`
 
 ```yaml
 ---
-name: implementar
-description: "Implementa un issue de GitHub de punta a punta con el flujo de codev. Uso: /codev:implementar <n>"
-argument-hint: "<n>"
-disable-model-invocation: true
+name: implement
+description: Lleva un issue de GitHub por bloques hasta el PR, con planner y dev. También retoma uno empezado.
+when_to_use: Cuando Christian pide implementar, ver, arrancar o seguir un issue o ticket, por número o descripción («implementá el 12», «veamos el ticket del login», «sigamos con el 12»).
+argument-hint: "[n o descripción]"
 ---
 ```
 
-El número del issue llega en `$ARGUMENTS`; si falta, la skill lo pide. La `description` va entre comillas porque contiene `: `. El estilo (§3) define cómo se cuenta cada paso.
+Sin `disable-model-invocation`, para que Claude la use cuando Christian habla normal: las frases de `when_to_use` se suman a la descripción en el listado de skills. `/codev:implement <n>` sigue andando. «Ticket», «issue» o «historia» quieren decir un issue de GitHub del repo.
+
+La sesión principal orquesta y es la única que habla con Christian. Los subagentes (§7) no ven la conversación, así que les pasa en el encargo todo lo que necesitan.
 
 1. Leé el `CLAUDE.md` del proyecto: sus reglas ganan sobre las de este flujo.
-2. Leé el issue con sus etiquetas y comentarios (`gh issue view <n> --json title,state,labels,body,comments`), sus bloqueos (`gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by`) y la doc que enlaza. Frená si tiene bloqueos abiertos, si tiene la etiqueta `decisión` o si contradice su doc. No se usa `--comments` porque, fuera de una terminal, `gh` muestra solo los comentarios.
-3. Mostrá el plan como dice el estilo, con opciones si las hay, y esperá el OK.
-4. Actualizá `main` y creá la rama `<tipo>/<n>-<slug>`.
-5. Antes del código, pasá los Gherkin del issue al `.feature`, en la ruta que indique el `CLAUDE.md`. Si el issue no trae Gherkin, se saltea.
-6. Implementá por pasos, con un aviso por paso.
-7. Corré lint, typecheck y tests con los comandos del `CLAUDE.md`. Si algo falla, arreglalo o explicá por qué no.
-8. Llamá a `codev:revisor`. Resolvé cada hallazgo o explicá por qué no. Si eso cambia código, volvé al paso 7.
-9. Hacé commits convencionales, push de la rama y abrí el PR con la plantilla del repo y `Closes #<n>`. El título del PR también es un commit convencional con el número del issue, porque el squash lo deja como commit en `main`. Nunca mergees.
-10. Cerrá con el informe del estilo, también en el PR.
+2. Ubicá el issue. Con número, es ese. Con descripción, `gh issue list --state open --search "<palabras>"`: si hay uno claro se nombra y se sigue, si hay varios se pregunta cuál y si no hay ninguno se ofrece redactarlo con `propose`.
+3. Si ya existe la rama del issue (`*/<n>-*`) o el issue tiene el comentario del plan, se retoma (ver abajo).
+4. `codev:planner` arma el plan. Si frena (bloqueos abiertos, etiqueta `decisión` o contradicción con la doc), se le cuenta a Christian y no se sigue.
+5. La sesión principal revisa el plan y lo explica en el chat, bloque por bloque, con las opciones y las dudas. Espera el OK. Si Christian pide cambios, ajusta el plan y muestra qué cambió.
+6. Con el OK, comenta el plan aprobado en el issue (`gh issue comment <n> --body-file -`). La primera línea es `<!-- codev:plan -->`, y después van la rama y los bloques numerados. Después actualiza `main` y crea la rama `<tipo>/<n>-<slug>`.
+7. Bloque por bloque:
+   1. Le pasa el encargo a `codev:dev`: el issue, el bloque, lo que no hay que tocar y los comandos de test. Desde el segundo bloque retoma el mismo dev con `SendMessage`, así no relee todo; si no se puede, lo llama de nuevo con un resumen. Un bloque **chico** lo hace la sesión principal, sin el dev. Para un bloque **delicado**, le propone a Christian que lo haga el dev con `opus`.
+   2. Revisa lo que hizo el dev con `git status` y `git diff`: el informe del dev no es prueba. Si algo no cierra o fallan los tests, le pide la corrección antes de mostrar nada.
+   3. Lo muestra como dice el estilo (§3), con el diff de cada archivo, y espera el OK. Los ajustes vuelven al dev, o los hace ella si son chicos.
+   4. Con el OK, hace el commit del bloque (`git add` de sus archivos, nunca `-A`) y el push de la rama, así se puede retomar desde otra compu.
+8. Corre lint, typecheck y tests completos. Si algo falla, lo arregla como un bloque más o explica por qué no.
+9. `codev:reviewer` revisa. Cada hallazgo se le cuenta a Christian con una propuesta, y lo que haya que corregir va como un bloque más.
+10. Abre el PR con la plantilla del repo y `Closes #<n>`. El título es un commit convencional con el número del issue, porque el squash lo deja como commit en `main`. Nunca mergea.
+11. Cierra con el informe del estilo, también en el PR.
 
-Si el trabajo crece más de lo previsto, frená y proponé partir el issue en sub-issues.
+Si el trabajo crece más de lo previsto, frena y propone partir el issue en sub-issues.
 
-## 6. Skill `proponer`
+**Retomar.** Con «sigamos con el 12», o cuando el paso 3 encuentra trabajo empezado, la sesión principal se pasa a la rama, lee el último comentario `<!-- codev:plan -->` y lo compara con los commits de la rama (`git log main..HEAD`) y lo que no está commiteado. Le cuenta a Christian qué bloques están hechos y cuál sigue, y con su OK sigue desde el paso 7. Los bloques hechos salen de los commits y no de casillas en el comentario: hay una sola fuente y nada que mantener sincronizado. Si hay rama pero no plan, el planner planifica lo que falta. Si la rama ya tiene un PR abierto, pregunta qué hacer.
+
+## 6. Skill `propose`
 
 ```yaml
 ---
-name: proponer
+name: propose
 description: Piensa una idea con Christian antes de que exista el issue, con 2 o 3 enfoques y una recomendación.
 when_to_use: Cuando Christian dice «tengo una idea» o «qué te parece si…».
 argument-hint: "<idea>"
@@ -172,18 +193,61 @@ Claude también puede usarla sola cuando Christian dice «tengo una idea» o «q
 4. Recomendá uno, con el porqué, y decí qué falta decidir.
 5. Si Christian elige uno, redactá el issue con la plantilla del repo: historia con Gherkin o tarea con «Listo cuando», link a la doc y fuera de alcance. Mostralo y crealo con `gh` solo con su OK.
 
-## 7. Subagente `revisor`
+## 7. Subagentes
+
+Los tres trabajan para la sesión principal y nunca hablan con Christian. Ninguno tiene la herramienta `Agent`, así no lanzan otros subagentes por su cuenta. Los subagentes de un plugin no aceptan `hooks` ni `permissionMode`, así que lo que pueden hacer depende de `tools` y de sus instrucciones. Las guardas de §4 igual corren adentro de cada uno.
+
+### 7.1 `planner`
 
 ```yaml
 ---
-name: revisor
-description: Revisa el diff de la rama contra su issue, el CLAUDE.md del proyecto y la Definition of Done. Usar antes de abrir un PR.
+name: planner
+description: Investiga un issue de GitHub (bloqueos, doc y código) y devuelve el plan en bloques, con sus dudas. Lo llama implement.
 tools: Read, Glob, Grep, Bash
-model: sonnet
+model: opus
+effort: high
 ---
 ```
 
-Recibe el número del issue; si no se lo pasan, lo saca del nombre de la rama. Lee lo commiteado (`git diff main...HEAD`), lo que todavía no está commiteado (`git diff HEAD`, `git status --short` y los archivos nuevos) y el issue. Lee las dos cosas porque `implementar` lo llama antes de los commits (§5, pasos 8 y 9). Revisa:
+Recibe el número del issue y, si se retoma o hay que ajustar, lo que ya está hecho o el pedido de cambio. Lee el `CLAUDE.md`, el issue con sus comentarios, sus bloqueos, las secciones de la doc que nombra y el código justo para decidir el corte. Si la doc vive fuera del repo y no la puede leer, lo pone en las dudas. Frena, sin plan, si hay bloqueos abiertos, si tiene la etiqueta `decisión` o si contradice la doc.
+
+Cómo corta los bloques:
+
+- Un bloque se puede mostrar y probar solo, y deja el repo andando.
+- Los tests van en el mismo bloque que su código. Si el issue trae Gherkin, el primer bloque los pasa al `.feature`.
+- Primero va lo que otros bloques necesitan.
+- Marca los bloques **chicos** (pocas líneas en archivos que ya existen) y los **delicados** (datos existentes, concurrencia, seguridad o un contrato).
+- Con más de 6 bloques, propone partir el issue.
+
+Devuelve el issue, el objetivo, la rama, los bloques (qué, archivos y cómo se prueba), las opciones, las dudas, los supuestos y lo que queda fuera de alcance. Usa Bash solo para leer.
+
+### 7.2 `dev`
+
+```yaml
+---
+name: dev
+description: Implementa un bloque del plan de implement, con sus tests, y cuenta qué cambió. No usa git.
+tools: Read, Glob, Grep, Edit, Write, Bash
+model: sonnet
+effort: high
+---
+```
+
+Recibe el encargo de un bloque y hace solo eso, con sus tests, siguiendo el `CLAUDE.md` y las convenciones del código. Corre tests, lint y typecheck. Si hay que tocar algo fuera del encargo o sumar una dependencia, frena y devuelve la duda. No usa git para cambiar nada: la rama, los commits y el push son de la sesión principal. Devuelve qué hizo y por qué, los archivos, el resultado de las pruebas, las decisiones y las dudas, sin pegar el diff.
+
+### 7.3 `reviewer`
+
+```yaml
+---
+name: reviewer
+description: Revisa el diff de la rama contra su issue, el CLAUDE.md del proyecto y la Definition of Done. Usar antes de abrir un PR.
+tools: Read, Glob, Grep, Bash
+model: opus
+effort: high
+---
+```
+
+Recibe el número del issue; si no se lo pasan, lo saca del nombre de la rama. Lee lo commiteado (`git diff main...HEAD`), lo que todavía no está commiteado (`git diff HEAD`, `git status --short` y los archivos nuevos), el issue y, si está, el comentario del plan. Lee las dos cosas por si queda algo sin commitear. Revisa:
 
 - Que cada criterio del issue tenga código y test, y que exista el `.feature` si el issue trae Gherkin.
 - Las convenciones y reglas del `CLAUDE.md` del proyecto (lo carga solo, como todo subagente).
@@ -203,16 +267,26 @@ Si el issue enlaza un archivo del mismo repo, lee la copia local: no tiene WebFe
 
 El veredicto es «Corregir antes» si hay algún hallazgo Bloqueante; si no, «Listo para PR».
 
-Los subagentes de un plugin no aceptan `hooks` ni `permissionMode`, así que la solo lectura depende de `tools` (sin Edit ni Write) y de sus instrucciones. Las guardas de §4 igual corren en el subagente.
+### 7.4 Modelos
 
-Usa `sonnet` porque la tarea es acotada y cuesta menos. Se puede cambiar.
+Cada subagente fija su modelo, así no depende del que esté elegido en la sesión. La sesión principal usa el que elija Christian, que se recomienda que sea Opus, porque revisa cada diff del dev.
 
-## 8. Skill `nuevo-proyecto`
+| Pieza | Modelo | Esfuerzo | Por qué |
+| --- | --- | --- | --- |
+| `planner` | `opus` | `high` | Corre una vez por issue y es donde un error sale más caro: un mal corte se arrastra a todos los bloques |
+| `dev` | `sonnet` | `high` | Bloques chicos y bien definidos, y Christian espera cada uno: importa la velocidad. La sesión principal revisa su diff |
+| `reviewer` | `opus` | `high` | Corre una vez por PR y es el último filtro. Con otro modelo que el dev, no comparte sus puntos ciegos |
+
+- **Fable** no va fijo en ninguno: cuesta el doble que Opus. Si un issue viene muy enredado, Christian puede pedir que ese plan lo haga Fable, con el parámetro `model` de la llamada.
+- **Haiku** no entra: ninguna tarea del flujo es de mucho volumen y poca dificultad.
+- **Bloques delicados:** el dev con `opus`, si Christian dice que sí.
+
+## 8. Skill `new-project`
 
 ```yaml
 ---
-name: nuevo-proyecto
-description: "Prepara un repo nuevo con el flujo de codev: plantillas, CLAUDE.md y protecciones de main. Uso: /codev:nuevo-proyecto"
+name: new-project
+description: "Prepara un repo nuevo con el flujo de codev: plantillas, CLAUDE.md y protecciones de main. Uso: /codev:new-project"
 disable-model-invocation: true
 ---
 ```
@@ -231,7 +305,7 @@ Después crea, en el primer commit si el repo está vacío o en una rama con PR 
 - El `CLAUDE.md` base de §9.
 - `.claude/settings.json` con codev activado y el `deny` de respaldo. «Activado» quiere decir `enabledPlugins` con `codev@bfchristian` y el catálogo `BFChristian/codev` en `extraKnownMarketplaces`, para que otra compu ofrezca instalarlo al abrir el repo.
 
-Las plantillas salen de Inqüleados (`main`), generalizadas: sin links fijos a Drive ni nada propio de ese proyecto. Viven en `plantillas/` con la misma estructura que quedan en el repo nuevo. El `CLAUDE.md` base se llama `CLAUDE.base.md`, para que Claude Code no lo cargue como instrucciones al trabajar en codev, y la skill lo copia como `CLAUDE.md`. Lo que cambia de un proyecto a otro va en marcadores (`{{proyecto}}`, `{{doc}}`, `{{carpeta_features}}`…) que Claude completa al copiarlas. La tabla de marcadores está en el `SKILL.md`. `tests/nuevo-proyecto.test.mjs` verifica que estén todas las plantillas, que no quede nada de Inqüleados y que cada marcador esté en esa tabla.
+Las plantillas salen de Inqüleados (`main`), generalizadas: sin links fijos a Drive ni nada propio de ese proyecto. Viven en `plantillas/` con la misma estructura que quedan en el repo nuevo. El `CLAUDE.md` base se llama `CLAUDE.base.md`, para que Claude Code no lo cargue como instrucciones al trabajar en codev, y la skill lo copia como `CLAUDE.md`. Lo que cambia de un proyecto a otro va en marcadores (`{{proyecto}}`, `{{doc}}`, `{{carpeta_features}}`…) que Claude completa al copiarlas. La tabla de marcadores está en el `SKILL.md`. `tests/new-project.test.mjs` verifica que estén todas las plantillas, que no quede nada de Inqüleados y que cada marcador esté en esa tabla.
 
 - **Repo vacío:** el primer commit va en `main`, y la guarda de §4 lo deja pasar. El push no: lo hace Christian, porque el hook ya está activo. En PowerShell es `$env:ALLOW_MAIN_PUSH=1; git push -u origin main; Remove-Item Env:ALLOW_MAIN_PUSH`, y en bash, `ALLOW_MAIN_PUSH=1 git push -u origin main`.
 - **Repo con commits:** la rama es `chore/flujo-codev` y el PR no lleva `Closes`, porque todavía no hay issues.
@@ -254,7 +328,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 | Los Gherkin del issue pasan a `.feature` | Carpeta de los `.feature` y herramientas de test |
 | ADR para las decisiones técnicas | Dónde vive la doc y qué leer antes de codear |
 | Nunca push a `main` ni merge (guardas) | Stack y comandos |
-| Estilo, revisor, skills y plantillas | Reglas del dominio |
+| Estilo, subagentes, skills y plantillas | Reglas del dominio |
 
 `CLAUDE.md` base de un proyecto:
 
@@ -272,7 +346,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 ## 10. Cómo se prueba
 
 - `claude plugin validate .` en la raíz valida el catálogo y el plugin.
-- `node --test` corre los tests de las guardas y de `nuevo-proyecto`, en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
+- `node --test` corre los tests de las guardas, de `new-project` y de los subagentes y las skills (`tests/agents-and-skills.test.mjs`: nombres, modelos y herramientas), en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
 - **Mientras se construye:** `claude plugin marketplace add <ruta-a-tu-clon-de-codev>` y `claude plugin install codev@bfchristian`. Con el catálogo en una ruta local, los cambios se cargan con `/reload-plugins`, sin subir la versión.
 - **Ya estable:** `claude plugin marketplace remove bfchristian`, después `claude plugin marketplace add BFChristian/codev` y otra vez `install`. Los catálogos de terceros no se actualizan solos: hay que activar la actualización automática en `/plugin` → Marketplaces, o correr `claude plugin update codev@bfchristian`.
 - Las guardas se prueban en un repo de prueba y no en Inqüleados, porque ahí el `deny` de `.claude/settings.json` frena antes que el hook.
@@ -280,5 +354,6 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 ## 11. Después
 
 - Subagente `bdd`, cuando Inqüleados tenga el monorepo (#11 de ese repo).
+- Skill para atender los comentarios de un PR («mirá lo que comentaron»): los agrupa en bloques y los resuelve con el `dev`, con el mismo diff y OK por bloque.
 - Mover la tarjeta del Project a In progress al crear la rama. Requiere `gh auth refresh -s project`.
 - Medir lo que cuesta el plugin con `claude plugin details codev` y recortar descripciones si hace falta.
