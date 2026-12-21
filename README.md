@@ -19,12 +19,29 @@ Suite de Claude Code para programar con un co-desarrollador, como en pair progra
 
 ## Instalar
 
+codev se activa por repo, solo en los proyectos de desarrollo. Así su estilo y sus skills no se meten en las sesiones de otros repos.
+
+Una vez por compu, sumá el catálogo:
+
 ```bash
 claude plugin marketplace add BFChristian/codev
-claude plugin install codev@bfchristian
 ```
 
-Al abrir una sesión nueva, `/output-style` muestra `codev:codev` activo.
+En cada repo donde lo quieras, desde su carpeta:
+
+```bash
+claude plugin install codev@bfchristian --scope project
+```
+
+`--scope project` lo deja en el `.claude/settings.json` del repo, que se commitea: en otra compu, Claude Code ofrece instalarlo al abrir el repo. Si ya lo tenés instalado, usá `claude plugin enable codev@bfchristian --scope project`. Los repos que arma `/codev:new-project` ya lo traen activado.
+
+Si antes lo instalaste para todos tus proyectos, primero activalo en tus repos y después desactivalo a nivel usuario:
+
+```bash
+claude plugin disable codev@bfchristian --scope user
+```
+
+Al abrir una sesión nueva en un repo activado, `/output-style` muestra `codev:codev`. Las guardas también corren solo en esos repos.
 
 ## Usar
 
