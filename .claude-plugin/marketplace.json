@@ -9,7 +9,7 @@
     {
       "name": "codev",
       "source": "./plugins/codev",
-      "description": "Co-desarrollador: plan antes de codear, opciones, un aviso por paso, informe al cerrar y guardas que protegen main",
+      "description": "Co-desarrollador en pair programming: plan por bloques, el diff de cada bloque, subagentes planner, dev y reviewer, y guardas que protegen main",
       "category": "development",
       "homepage": "https://github.com/BFChristian/codev#readme"
     }
