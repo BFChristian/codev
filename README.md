@@ -146,7 +146,7 @@ Las guardas se prueban en un repo de prueba, no en un proyecto que ya tenga el `
 ## Probar
 
 ```bash
-node --test                   # tests de las guardas, de new-project y de los subagentes y skills
+node --test                   # tests de las guardas, de new-project, de los subagentes y skills y de la doc
 claude plugin validate .      # valida el catálogo y el plugin
 ```
 

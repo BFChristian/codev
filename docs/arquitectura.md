@@ -195,5 +195,6 @@ Cómo instalarlo y actualizarlo está en el [README](../README.md#instalar). La 
 | `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas y `gh` por ruta |
 | `tests/new-project.test.mjs` | Que estén todas las plantillas, que no quede nada de Inqüleados, que cada marcador esté en la tabla del `SKILL.md` y que el hook `pre-push` sea ejecutable |
 | `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, modelos y esfuerzo, y herramientas de cada subagente |
+| `tests/docs.test.mjs` | Que cada link relativo del README, el `CLAUDE.md` y `docs/` apunte a un archivo y un ancla que existen, y que no queden marcadores como `<n>` fuera de código, que GitHub no muestra |
 
 El CI corre `node --test` y `claude plugin validate .` en cada PR, con una versión fija de Claude Code que se sube a mano en `.github/workflows/ci.yml`.

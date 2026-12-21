@@ -358,7 +358,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 ## 10. Cómo se prueba
 
 - `claude plugin validate .` en la raíz valida el catálogo y el plugin.
-- `node --test` corre los tests de las guardas, de `new-project` y de los subagentes y las skills (`tests/agents-and-skills.test.mjs`: nombres, modelos y herramientas), en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
+- `node --test` corre los tests de las guardas, de `new-project` y de los subagentes y las skills (`tests/agents-and-skills.test.mjs`: nombres, modelos y herramientas) y de la doc (`tests/docs.test.mjs`: links, anclas y marcadores que GitHub no muestra), en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
 - **Mientras se construye:** `claude plugin marketplace add <ruta-a-tu-clon-de-codev>` y, desde un repo de prueba, `claude plugin install codev@bfchristian --scope project`. En este repo no se activa: es el kit. Con el catálogo en una ruta local, los cambios se cargan con `/reload-plugins`, sin subir la versión.
 - **Ya estable:** `claude plugin marketplace remove bfchristian`, después `claude plugin marketplace add BFChristian/codev` y otra vez `install` en cada repo, con `--scope project` (§9). Los catálogos de terceros no se actualizan solos: hay que activar la actualización automática en `/plugin` → Marketplaces, o correr `claude plugin update codev@bfchristian`.
 - Las guardas se prueban en un repo de prueba y no en Inqüleados, porque ahí el `deny` de `.claude/settings.json` frena antes que el hook.

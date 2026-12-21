@@ -37,5 +37,5 @@ Las guías explican y enlazan al diseño: no copian su texto. Si un cambio toca 
 
 ## Comandos
 
-- `node --test` · tests de las guardas, de `new-project` y de los subagentes y skills
+- `node --test` · tests de las guardas, de `new-project`, de los subagentes y skills y de los links de la doc
 - `claude plugin validate .` · valida el catálogo y el plugin
