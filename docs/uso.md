@@ -1,0 +1,226 @@
+# codev · guía de uso
+
+Cómo se trabaja con codev en un proyecto, paso a paso. Para instalarlo, mirá el [README](../README.md#instalar). Para ver cómo está armado por dentro, la [arquitectura](arquitectura.md). El porqué de cada decisión está en el [diseño](diseno.md).
+
+## Antes de arrancar
+
+- **codev activado en el repo.** En una sesión nueva, `/output-style` tiene que mostrar `codev:codev`. Si no, mirá «[Instalar](../README.md#instalar)».
+- **`gh` con sesión iniciada** (`gh auth status`): codev lee y comenta issues, crea ramas y abre PR con `gh`.
+- **Un `CLAUDE.md` en el proyecto,** con los comandos de lint, typecheck y tests, y las áreas de commit. `/codev:new-project` lo deja armado.
+- **Opus en la sesión principal,** que es la que revisa cada diff del dev. Los subagentes ya fijan su propio modelo.
+
+## Qué decir según lo que quieras
+
+A codev se le habla normal. Estas son las entradas:
+
+```mermaid
+flowchart TD
+    Q{"¿Qué querés hacer?"}
+    Q -->|"pensar algo nuevo"| P["«Tengo una idea…»<br/>propose"]
+    Q -->|"hay un issue"| I["«Implementá el 12»<br/>implement"]
+    Q -->|"quedó a medias"| R["«Sigamos con el 12»<br/>implement, retomando"]
+    Q -->|"arrancar un repo"| N["/codev:new-project"]
+    Q -->|"revisar una rama"| V["«Revisá la rama<br/>con codev:reviewer»"]
+    N -->|"repo listo"| P
+    P -->|"issue creado con tu OK"| I
+    I --> PR(["PR listo para que lo revises y mergees"])
+    R --> PR
+```
+
+| Querés | Decís | Pasa |
+| --- | --- | --- |
+| Pensar una idea | «Tengo una idea…» · «¿qué te parece si…?» | 2 o 3 enfoques, una recomendación y el issue redactado |
+| Implementar un issue | «Implementá el 12» · «veamos el ticket del login» | Plan, bloques con tu OK, revisión y PR |
+| Retomar | «Sigamos con el 12» | Te cuenta en qué quedó y sigue desde el bloque que falta |
+| Revisar una rama | «Revisá la rama con codev:reviewer» | Una tabla de hallazgos y un veredicto, sin tocar archivos |
+| Arrancar un repo | `/codev:new-project` | Plantillas, `CLAUDE.md`, hook y la lista de lo que se configura a mano |
+
+«Ticket», «issue» o «historia» quieren decir un issue de GitHub del repo. Si lo nombrás por descripción, codev lo busca entre los abiertos: si hay uno claro lo nombra y sigue, si hay varios te pregunta cuál, y si no hay ninguno te ofrece redactarlo.
+
+## Implementar un issue
+
+```mermaid
+sequenceDiagram
+    actor C as Christian
+    participant S as Sesión principal
+    participant PL as planner
+    participant D as dev
+    participant R as reviewer
+    participant GH as GitHub
+
+    C->>S: «Implementá el 12»
+    S->>PL: número del issue
+    PL->>GH: lee el issue, sus comentarios y bloqueos
+    PL-->>S: plan en bloques, opciones y dudas
+    S->>C: explica el plan, bloque por bloque
+    C->>S: OK, o pide cambios
+    S->>GH: comenta el plan en el issue y crea la rama
+    loop Cada bloque
+        S->>D: encargo del bloque
+        D-->>S: qué hizo y cómo lo probó
+        S->>S: revisa git status y git diff
+        S->>C: qué hizo, por qué y el diff
+        C->>S: OK, o pide ajustes
+        S->>GH: commit y push de la rama
+    end
+    S->>S: lint, typecheck y tests completos
+    S->>R: número del issue
+    R-->>S: hallazgos y veredicto
+    S->>C: cada hallazgo, con una propuesta
+    S->>GH: abre el PR, que cierra el issue
+    S->>C: informe de cierre
+    C->>GH: revisa y mergea con squash
+```
+
+1. **El plan.** El `planner` lee el `CLAUDE.md`, el issue con sus comentarios, sus bloqueos, la doc que nombra y el código justo para decidir el corte. Frena sin plan si el issue tiene bloqueos abiertos, si tiene la etiqueta `decisión` o si contradice la doc. Si el plan pasa de 6 bloques, propone partir el issue.
+2. **Tu OK.** Claude revisa el plan, te lo explica bloque por bloque con las opciones y las dudas, y espera. Si pedís cambios, ajusta el plan y te muestra qué cambió.
+3. **La rama.** Con tu OK, comenta el plan aprobado en el issue (así se puede retomar) y crea la rama `<tipo>/<n>-<slug>` desde `main` actualizado.
+4. **Los bloques.** Uno por vez, con tu OK en cada uno (ver «[El ciclo de un bloque](#el-ciclo-de-un-bloque)»).
+5. **El cierre.** Corre lint, typecheck y tests completos. El `reviewer` revisa la rama y Claude te cuenta cada hallazgo con lo que propone: lo que haya que corregir va como un bloque más. Después abre el PR con la plantilla del repo y cierra con el informe. El merge es tuyo.
+
+Si el trabajo crece más de lo previsto, Claude frena y propone partir el issue en sub-issues.
+
+## El ciclo de un bloque
+
+```mermaid
+flowchart TD
+    E["Encargo al dev"] --> H["El dev implementa<br/>y corre los tests"]
+    H --> V{"Claude revisa<br/>git status y git diff"}
+    V -->|"algo no cierra<br/>o fallan tests"| H
+    V -->|"está bien"| M["Te muestra qué hizo,<br/>por qué y el diff"]
+    M --> OK{"¿Tu OK?"}
+    OK -->|"pedís ajustes"| H
+    OK -->|"OK"| CM["Commit del bloque<br/>y push de la rama"]
+    CM --> N(["Bloque siguiente"])
+```
+
+- **El informe del dev no es prueba.** Claude mira el diff real antes de mostrarte nada.
+- **El diff de cada archivo:** completo si son cambios chicos, aunque sean 3 archivos con 2 líneas cada uno. Si es un archivo nuevo o largo, qué tiene y la parte que importa.
+- **Un commit por bloque,** con `git add` de sus archivos (nunca `-A`) y el mensaje `<tipo>(<área>): <qué> (#<n>)`. El push va en cada bloque, así se puede retomar desde otra compu.
+- **Bloque chico** (pocas líneas en archivos que ya existen): lo hace Claude directamente, sin el dev.
+- **Bloque delicado** (datos existentes, concurrencia, seguridad o un contrato de API o de datos): antes de arrancarlo, Claude te propone que lo haga el dev con Opus.
+- **De corrido:** si le decís «seguí de corrido», no frena después de cada bloque y deja una línea por bloque, como `▸ 2/4 · servicio y controller — filtra por dueño`.
+
+## Cómo se ve en el chat
+
+Un ejemplo inventado, en un proyecto con Nest. Primero, el plan:
+
+> **#12 · Listar las propiedades de cada dueño**
+>
+> **Entendí:** cada dueño ve solo sus propiedades, en un listado paginado.
+>
+> **Plan** (rama `feat/12-listar-propiedades`):
+>
+> 1. **Gherkin al `.feature`** · `tests/features/propiedades.feature` · chico
+> 2. **Servicio y controller** · `properties.service.ts`, `properties.controller.ts` y sus tests
+> 3. **Índice por dueño** · una migración nueva · delicado: toca una tabla con datos
+> 4. **Listado en la web** · `PropertiesList.tsx` y su test
+>
+> **Opciones:** paginar con offset (simple, el que recomiendo) o con cursor (aguanta mejor muchas filas, pero es más trabajo).
+>
+> **Dudas:** ¿el tamaño de página es fijo o lo elige el usuario?
+
+Después, cada bloque:
+
+> **Bloque 2/4 · Servicio y controller**
+>
+> Sumé `findAll` al servicio y el endpoint `GET /properties`. Filtra por el dueño de la sesión, porque el issue pide que nadie vea propiedades ajenas.
+>
+> `src/properties/properties.service.ts`
+>
+> ```diff
+> +  async findAll(ownerId: string, page = 1) {
+> +    return this.repo.find({
+> +      where: { ownerId },
+> +      skip: (page - 1) * PAGE_SIZE,
+> +      take: PAGE_SIZE,
+> +    });
+> +  }
+> ```
+>
+> `src/properties/properties.controller.ts`
+>
+> ```diff
+> +  @Get()
+> +  findAll(@CurrentUser() user: AuthUser, @Query('page') page?: number) {
+> +    return this.properties.findAll(user.id, page);
+> +  }
+> ```
+>
+> `src/properties/properties.service.spec.ts` (nuevo): 3 tests, para el filtro por dueño, el paginado y la página vacía. `pnpm test` · 3 ✔
+>
+> El bloque 3 es el delicado: ¿lo hace el dev con Opus?
+
+## Retomar
+
+Con «sigamos con el 12», o si codev encuentra la rama o el plan del issue al arrancar:
+
+```mermaid
+flowchart LR
+    PC["Plan comentado<br/>en el issue"] --> CMP{"Compara"}
+    LOG["Commits de la rama"] --> CMP
+    WT["Cambios sin commitear"] --> CMP
+    CMP --> EST["Te cuenta qué está hecho<br/>y cuál sigue"]
+    EST -->|"tu OK"| B(["Sigue con el bloque que falta"])
+```
+
+- Los bloques hechos salen de los commits de la rama, no de casillas en el comentario: hay una sola fuente y nada que mantener sincronizado.
+- Funciona desde otra compu, porque cada bloque se pushea y el plan está en el issue.
+- Si hay rama pero no plan, el `planner` planifica lo que falta. Si la rama ya tiene un PR abierto, Claude te pregunta qué hacer.
+
+## De una idea a un issue
+
+Con «tengo una idea…» o «¿qué te parece si…?», codev piensa la idea con vos y no escribe código:
+
+1. Si falta algo clave, te hace hasta 3 preguntas.
+2. Mira el `CLAUDE.md`, la doc que toca la idea y el código que cambiaría, sin leer todo.
+3. Te muestra 2 o 3 enfoques en una tabla: cómo, a favor, en contra, esfuerzo (1 · 2 · 3 · 5 · 8) y riesgo.
+4. Recomienda uno, con el porqué, y te dice qué falta decidir.
+5. Si elegís uno, redacta el issue con la plantilla del repo y lo crea solo con tu OK. Después le decís «implementá el 12», con el número del issue nuevo.
+
+## Un repo nuevo
+
+`/codev:new-project` se escribe a propósito: Claude no la usa por su cuenta. En un repo vacío o recién creado:
+
+1. Te pregunta todo junto: nombre, descripción e idioma; dónde vive la doc (Drive, Notion o el repo); el stack y la carpeta de los `.feature`.
+2. Te muestra qué archivos va a crear y espera tu OK.
+3. Crea las plantillas de issues y PR, el hook `pre-push`, `docs/flujo-de-trabajo.md`, el ADR 0000, el `CLAUDE.md` base y `.claude/settings.json` con codev activado.
+4. En un repo vacío hace el primer commit en `main` y el push lo hacés vos. Si el repo ya tiene commits, trabaja en la rama `chore/flujo-codev` y abre un PR.
+5. Termina con la lista de lo que hay que configurar a mano en GitHub: tipos de issue, etiquetas, Project, merge con squash, la protección de `main` y el hook en cada clon.
+
+## Qué no hace nunca
+
+| Qué | Cómo se asegura |
+| --- | --- |
+| Push a `main` o `master` | Guardas: frenan el comando |
+| Force push | Guardas |
+| Commit en `main`, salvo el primero de un repo vacío | Guardas |
+| Mergear un PR | Guardas |
+| `git add -A` | Instrucción de `implement` |
+| Sumar dependencias sin preguntar | Instrucción del `dev` |
+| Armar documentos aparte para explicar | Instrucción del estilo |
+
+Las guardas son un hook: corren siempre, aunque Claude se equivoque, pero solo en los repos con codev activado. Lo demás son instrucciones, que Claude sigue pero no están garantizadas. El detalle de cómo deciden las guardas está en la [arquitectura](arquitectura.md#guardas).
+
+## Preguntas frecuentes
+
+**¿Por qué no hay un `/codev` para arrancar?**
+Porque no hace falta: en un repo activado, el estilo está prendido desde que abrís la sesión, e `implement` y `propose` se usan solas cuando hablás. Un `/codev` habría que escribirlo cada vez, y una skill no puede prender un estilo. Está en el [diseño, §9](diseno.md#9-flujo-base-y-proyecto).
+
+**¿Cómo sé que está activo?**
+`/output-style` muestra `codev:codev`, y `claude plugin list`, corrido desde la carpeta del repo, muestra codev activado con scope `project`.
+
+**¿Qué pasa si el `CLAUDE.md` del proyecto dice otra cosa?**
+Gana el proyecto. codev trae el flujo base y cada proyecto pone lo suyo.
+
+**¿Puedo cambiar el plan a mitad de camino?**
+Sí. Decíselo en el OK de cualquier bloque: Claude ajusta el plan y te muestra qué cambió. Si el cambio es grande, te propone partir el issue.
+
+**¿Qué modelo usa cada uno?**
+La sesión principal, el que elijas (se recomienda Opus). El `planner` y el `reviewer`, Opus; el `dev`, Sonnet, y Opus en los bloques delicados si decís que sí. Si un issue viene muy enredado, podés pedir que el plan lo haga Fable. La tabla con el porqué está en el [diseño, §7.4](diseno.md#74-modelos).
+
+**¿Las guardas me frenan a mí en la terminal?**
+No. Son un hook de Claude Code: frenan solo los comandos que corre Claude. A vos te frenan el push a `main` el hook `pre-push` de git que deja `new-project` y el ruleset «Protect main» de GitHub.
+
+**¿Cómo actualizo codev?**
+Una vez por compu, no por repo. Está en el [README](../README.md#actualizar).
