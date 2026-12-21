@@ -176,7 +176,7 @@ Con «tengo una idea…» o «¿qué te parece si…?», codev piensa la idea co
 2. Mira el `CLAUDE.md`, la doc que toca la idea y el código que cambiaría, sin leer todo.
 3. Te muestra 2 o 3 enfoques en una tabla: cómo, a favor, en contra, esfuerzo (1 · 2 · 3 · 5 · 8) y riesgo.
 4. Recomienda uno, con el porqué, y te dice qué falta decidir.
-5. Si elegís uno, redacta el issue con la plantilla del repo y lo crea solo con tu OK. Después, «implementá el <n>».
+5. Si elegís uno, redacta el issue con la plantilla del repo y lo crea solo con tu OK. Después le decís «implementá el 12», con el número del issue nuevo.
 
 ## Un repo nuevo
 

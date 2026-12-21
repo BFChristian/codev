@@ -153,7 +153,7 @@ Cada caso tiene su test en `tests/guard-git.test.mjs`, y la tabla completa está
 
 ## Dónde queda el estado
 
-codev no guarda nada propio en el repo ni en la compu: todo queda en git y en GitHub, así se puede seguir desde otra compu o en otra sesión.
+codev no guarda estado propio en archivos aparte: todo queda en git y en GitHub, así se puede seguir desde otra compu o en otra sesión.
 
 | Qué | Dónde |
 | --- | --- |
@@ -171,7 +171,7 @@ flowchart LR
         CAT["Catálogo bfchristian<br/>~/.claude/plugins/marketplaces"]
         CACHE["codev, la versión instalada<br/>~/.claude/plugins/cache"]
     end
-    subgraph REPOS["Cada repo, en su .claude/settings.json"]
+    subgraph REPOS["Cada repo"]
         R1["Proyecto de desarrollo<br/>codev activado"]
         R2["Repo de QA<br/>sin codev"]
         R3["codev, el kit<br/>sin codev"]
