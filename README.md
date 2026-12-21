@@ -1,19 +1,21 @@
 # codev
 
-Suite de Claude Code para programar con un co-desarrollador: plan antes de codear, opciones, un aviso por paso e informe al cerrar. Es un plugin con un estilo de salida, skills, un subagente revisor y guardas que protegen `main`.
+Suite de Claude Code para programar con un co-desarrollador, como en pair programming: plan por bloques, opciones, el diff de cada bloque antes de seguir e informe al cerrar. Es un plugin con un estilo de salida, skills, tres subagentes y guardas que protegen `main`.
 
-**Estado:** v0.3.2, estable. El diseño está en [docs/diseno.md](docs/diseno.md).
+**Estado:** v0.4.0, estable. El diseño está en [docs/diseno.md](docs/diseno.md).
 
 ## Qué trae
 
-| Pieza | Cómo se usa | Qué hace |
-| --- | --- | --- |
-| Estilo `codev` | Se activa solo | Plan, opciones, un aviso por paso, informe y próximos pasos |
-| `/codev:implementar <n>` | Vos | Lleva un issue de punta a punta hasta el PR |
-| `/codev:proponer <idea>` | Vos o Claude | Piensa una idea con 2 o 3 enfoques y redacta el issue |
-| `codev:revisor` | Claude, antes del PR | Revisión independiente del diff |
-| `/codev:nuevo-proyecto` | Vos | Prepara un repo nuevo con el mismo flujo: plantillas, `CLAUDE.md` y protecciones de `main` |
-| Guardas | Siempre | Frenan el push a `main`, el force push, los commits en `main` y el merge de PR |
+| Pieza | Tipo | Cómo se usa | Qué hace |
+| --- | --- | --- | --- |
+| `codev` | Estilo | Se activa solo | Plan por bloques, opciones, el diff de cada bloque, informe y próximos pasos |
+| `implement` | Skill | «Implementá el 12», «sigamos con el 12» | Lleva un issue por bloques hasta el PR, y retoma uno empezado |
+| `propose` | Skill | «Tengo una idea…» | Piensa una idea con 2 o 3 enfoques y redacta el issue |
+| `new-project` | Skill | `/codev:new-project` | Prepara un repo nuevo con el mismo flujo: plantillas, `CLAUDE.md` y protecciones de `main` |
+| `planner` | Subagente (Opus) | Lo llama `implement` | Investiga el issue y arma el plan en bloques |
+| `dev` | Subagente (Sonnet) | Lo llama `implement` | Implementa un bloque con sus tests |
+| `reviewer` | Subagente (Opus) | Lo llama `implement` antes del PR | Revisión independiente del diff |
+| Guardas | Hook | Siempre | Frenan el push a `main`, el force push, los commits en `main` y el merge de PR |
 
 ## Instalar
 
@@ -26,10 +28,17 @@ Al abrir una sesión nueva, `/output-style` muestra `codev:codev` activo.
 
 ## Usar
 
-- `/codev:implementar 12` lleva el issue #12 hasta el PR. Frena si el issue tiene bloqueos abiertos, y antes de tocar archivos muestra el plan y espera tu OK.
-- `/codev:proponer <idea>` piensa la idea con vos: da 2 o 3 enfoques con una recomendación y redacta el issue, que crea solo con tu OK. Claude también la usa solo cuando le decís «tengo una idea» o «qué te parece si…».
-- `/codev:nuevo-proyecto`, en un repo vacío o recién creado, pregunta el nombre, dónde vive la doc y el stack. Después crea las plantillas de issues y PR, el hook `pre-push`, `docs/flujo-de-trabajo.md`, el ADR 0000, el `CLAUDE.md` base y `.claude/settings.json` con codev activado. En un repo vacío hace el primer commit y el push lo hacés vos; si el repo ya tiene commits, abre un PR. Termina con la lista de lo que hay que configurar a mano en GitHub.
-- `codev:revisor` revisa la rama contra su issue y el `CLAUDE.md` del proyecto. Lo llama `implementar` antes del PR, y también se lo podés pedir vos («revisá la rama con codev:revisor»). Devuelve una tabla de hallazgos y un veredicto, sin tocar archivos.
+A codev se le habla normal; no hace falta ningún comando.
+
+- **«Implementá el 12»** o **«veamos el ticket del login»** lleva el issue hasta el PR:
+  1. El `planner` lee el issue, la doc y el código, y arma el plan en bloques. Claude te lo explica en el chat y espera tu OK. Si el issue tiene bloqueos abiertos, frena antes.
+  2. Por cada bloque, el `dev` lo implementa con sus tests. Claude revisa el diff, te lo muestra y espera tu OK antes del commit.
+  3. Al final, el `reviewer` revisa todo y Claude abre el PR.
+- **«Sigamos con el 12»** retoma un issue empezado: el plan queda guardado como comentario en el issue, y los bloques hechos salen de los commits de la rama.
+- **«Tengo una idea…»** o **«¿qué te parece si…?»** piensa la idea con vos: da 2 o 3 enfoques con una recomendación y redacta el issue, que crea solo con tu OK.
+- También están como comandos: `/codev:implement <n>` y `/codev:propose <idea>`.
+- `/codev:new-project`, en un repo vacío o recién creado, pregunta el nombre, dónde vive la doc y el stack. Después crea las plantillas de issues y PR, el hook `pre-push`, `docs/flujo-de-trabajo.md`, el ADR 0000, el `CLAUDE.md` base y `.claude/settings.json` con codev activado. En un repo vacío hace el primer commit y el push lo hacés vos; si el repo ya tiene commits, abre un PR. Termina con la lista de lo que hay que configurar a mano en GitHub.
+- El `reviewer` también se lo podés pedir vos («revisá la rama con codev:reviewer»). Devuelve una tabla de hallazgos y un veredicto, sin tocar archivos.
 
 ## Actualizar
 
@@ -63,7 +72,7 @@ Las guardas se prueban en un repo de prueba, no en un proyecto que ya tenga el `
 ## Probar
 
 ```bash
-node --test                   # tests de las guardas y de nuevo-proyecto
+node --test                   # tests de las guardas, de new-project y de los subagentes y skills
 claude plugin validate .      # valida el catálogo y el plugin
 ```
 
