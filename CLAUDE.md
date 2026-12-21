@@ -8,11 +8,12 @@
 
 ## Flujo
 
-- Trabajá siempre desde un issue. No implementes uno con «Blocked by» abiertos.
-- Rama `<tipo>/<n>-<slug>` desde `main` actualizado.
-- Commits convencionales: `feat(estilo): <qué> (#n)`. Áreas: `catalogo`, `estilo`, `guardas`, `skills`, `agentes`, `docs`, `ci`.
+- Este repo va liviano: el flujo con issues, «Blocked by» y revisor es para los proyectos que usan codev, no para el plugin.
+- No hace falta issue. Cuando Christian pide algo, lo hacés en una rama `<tipo>/<slug>` desde `main` actualizado y abrís el PR.
+- Commits convencionales: `feat(estilo): <qué>`. Áreas: `catalogo`, `estilo`, `guardas`, `skills`, `agentes`, `docs`, `ci`.
 - Nunca hagas push a `main` ni force push, y nunca mergees un PR: el merge lo hace Christian, con squash.
-- Un PR por issue. Su título es un commit convencional, porque el squash lo deja como commit en `main`. Lleva `Closes #n`, qué cambia, cómo se probó y las secciones de `docs/diseno.md` que implementa.
+- El título del PR es un commit convencional, porque el squash lo deja como commit en `main`. Lleva qué cambia y cómo se probó.
+- Si el cambio llega a quien tiene el plugin instalado, subí `version` en `plugin.json`: sin eso, `claude plugin update` no lo trae.
 - Mientras codev no esté cargado en la sesión, trabajá igual como dice su estilo (`docs/diseno.md` §3): plan y espera del OK, un aviso por paso e informe al cerrar.
 
 ## Convenciones
