@@ -1,4 +1,4 @@
-// Tests de la skill nuevo-proyecto (docs/diseno.md §8): que estén todas las
+// Tests de la skill new-project (docs/diseno.md §8): que estén todas las
 // plantillas, que no quede nada propio de Inqüleados y que cada marcador esté
 // en la tabla de SKILL.md.
 
@@ -9,7 +9,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SKILL_DIR = fileURLToPath(new URL('../plugins/codev/skills/nuevo-proyecto/', import.meta.url));
+const SKILL_DIR = fileURLToPath(new URL('../plugins/codev/skills/new-project/', import.meta.url));
 const PLANTILLAS = join(SKILL_DIR, 'plantillas');
 const SKILL = readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8');
 
@@ -151,7 +151,7 @@ describe('§8 · .githooks/pre-push', () => {
 
 describe('§8 · skill', () => {
   test('la invoca solo Christian', () => {
-    assert.match(SKILL, /^name: nuevo-proyecto$/m);
+    assert.match(SKILL, /^name: new-project$/m);
     assert.match(SKILL, /^disable-model-invocation: true$/m);
   });
 

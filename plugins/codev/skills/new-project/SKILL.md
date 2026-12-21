@@ -1,12 +1,12 @@
 ---
-name: nuevo-proyecto
-description: "Prepara un repo nuevo con el flujo de codev: plantillas, CLAUDE.md y protecciones de main. Uso: /codev:nuevo-proyecto"
+name: new-project
+description: "Prepara un repo nuevo con el flujo de codev: plantillas, CLAUDE.md y protecciones de main. Uso: /codev:new-project"
 disable-model-invocation: true
 ---
 
 Prepará el repo actual con el flujo de codev. Las plantillas están en `${CLAUDE_SKILL_DIR}/plantillas/`, con la misma estructura que tienen que quedar en el repo. No crees el repo en GitHub ni cambies su configuración: eso lo hace Christian con la lista del final.
 
-El estilo `codev` define cómo se cuenta cada paso: el plan antes de editar, un aviso por paso y el informe al cerrar.
+El estilo `codev` define cómo se cuenta el trabajo: el plan antes de editar, lo que cambió en cada bloque y el informe al cerrar.
 
 1. **Mirá el repo.**
    - Si no es un repo de git (`git rev-parse --show-toplevel`), frená y decile que corra `git init` o que clone el repo vacío.

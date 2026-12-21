@@ -1,5 +1,5 @@
 ---
-name: proponer
+name: propose
 description: Piensa una idea con Christian antes de que exista el issue, con 2 o 3 enfoques y una recomendación.
 when_to_use: Cuando Christian dice «tengo una idea» o «qué te parece si…».
 argument-hint: "<idea>"

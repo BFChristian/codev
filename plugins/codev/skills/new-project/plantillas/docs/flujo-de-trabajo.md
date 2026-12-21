@@ -16,8 +16,8 @@ Cómo se pasa de una idea a código en `main` en {{proyecto}}. Cada cambio tiene
 | Backlog y tablero | GitHub Issues + Projects, en este repo |
 | Producto, decisiones y arquitectura | {{doc}}: {{doc_url}} |
 | Decisiones técnicas del repo | [`docs/adr/`](adr/) |
-| Pensar una idea antes del issue | Claude Code: `/codev:proponer <idea>` |
-| Programar | Claude Code con codev, una sesión por issue: `/codev:implementar <n>` |
+| Pensar una idea antes del issue | Claude Code: «tengo una idea…» |
+| Programar | Claude Code con codev, una sesión por issue: «implementá el 12» |
 
 ## Tipos de issue
 
@@ -106,10 +106,15 @@ PR:      título = commit convencional  feat(web): alta de usuario (#12)
 
 ## Cómo trabajar con Claude
 
-| Comando | Para qué |
+Se le habla normal; no hace falta ningún comando.
+
+| Qué le decís | Qué hace |
 | --- | --- |
-| `/codev:proponer <idea>` | Pensar una idea con 2 o 3 enfoques y redactar el issue |
-| `/codev:implementar <n>` | Llevar el issue #n hasta el PR: lee el issue y la doc, muestra el plan, crea la rama, escribe código y tests, y abre el PR |
+| «Tengo una idea…» o «¿qué te parece si…?» | Piensa la idea con 2 o 3 enfoques y redacta el issue, que crea solo con tu OK |
+| «Implementá el 12» o «veamos el ticket del login» | Lleva el issue hasta el PR por bloques: arma el plan y lo explica, y en cada bloque te muestra el diff y espera tu OK antes del commit |
+| «Sigamos con el 12» | Retoma un issue empezado desde el bloque que sigue |
+
+También están como comandos: `/codev:propose <idea>` y `/codev:implement <n>`.
 
 [`.claude/settings.json`](../.claude/settings.json) activa codev en este repo. [`CLAUDE.md`](../CLAUDE.md) tiene las reglas propias del proyecto, que ganan sobre las de codev.
 
