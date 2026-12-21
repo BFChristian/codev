@@ -2,7 +2,7 @@
 
 Suite de Claude Code para programar con un co-desarrollador: plan antes de codear, opciones, un aviso por paso e informe al cerrar. Es un plugin con un estilo de salida, skills, un subagente revisor y guardas que protegen `main`.
 
-**Estado:** v0.3.1, primera versión estable. El diseño está en [docs/diseno.md](docs/diseno.md).
+**Estado:** v0.3.2, estable. El diseño está en [docs/diseno.md](docs/diseno.md).
 
 ## Qué trae
 
@@ -68,3 +68,7 @@ claude plugin validate .      # valida el catálogo y el plugin
 ```
 
 Los dos corren en CI en cada PR. El CI instala una versión fija de Claude Code, para que una versión nueva no rompa el check sin que cambie nada en el repo. Para subirla, cambiá el número en `.github/workflows/ci.yml` (`npm install -g @anthropic-ai/claude-code@<versión>`) y fijate que el check `claude plugin validate` siga en verde.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
