@@ -4,7 +4,7 @@
 import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,19 +42,19 @@ function runRaw(input) {
   return spawnSync(process.execPath, [SCRIPT], { input, encoding: 'utf8' });
 }
 
-function run(command, cwd) {
-  return runRaw(JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd }));
+function run(command, cwd, tool = 'Bash') {
+  return runRaw(JSON.stringify({ tool_name: tool, tool_input: { command }, cwd }));
 }
 
-function assertBlocked(command, cwd, message) {
-  const result = run(command, cwd);
+function assertBlocked(command, cwd, message, tool) {
+  const result = run(command, cwd, tool);
   assert.equal(result.status, 2, `debería frenar: ${command}\nstderr: ${result.stderr}`);
   if (message) assert.match(result.stderr, message);
   return result;
 }
 
-function assertAllowed(command, cwd) {
-  const result = run(command, cwd);
+function assertAllowed(command, cwd, tool) {
+  const result = run(command, cwd, tool);
   assert.equal(result.status, 0, `debería dejar pasar: ${command}\nstderr: ${result.stderr}`);
   assert.equal(result.stderr, '');
 }
@@ -66,6 +66,8 @@ const empty = makeRepo({ commits: false });
 const TO_PR = /Trabajá en una rama <tipo>\/<n>-<slug> y abrí un PR/;
 const NO_REWRITE = /no se reescribe historia publicada/;
 const CREATE_BRANCH = /Creá la rama primero/;
+const NO_VERIFY = /no se saltean los hooks/;
+const HIDDEN = /no se ve a qué rama va el push/;
 const MERGE = /el merge lo hace Christian/;
 
 describe('§4 · push a una rama protegida', () => {
@@ -204,4 +206,124 @@ describe('§4 · JSON inválido o sin tool_input.command: deja pasar', () => {
       assert.equal(result.stderr, '');
     });
   }
+});
+
+describe('§4 · heredocs y here-strings: el texto no es un comando', () => {
+  const plan = "<!-- codev:plan -->\n1. Guarda: no don't\ngit push origin main\ngh pr merge 3";
+
+  test('deja pasar el plan que se comenta en el issue', () => {
+    assertAllowed(`gh issue comment 1 --body-file - <<'EOF'\n${plan}\nEOF`, onFeature);
+    assertAllowed(`gh issue comment 1 --body-file - <<EOF\n${plan}\nEOF`, onFeature);
+    assertAllowed(`cat <<-"FIN" > plan.md\n${plan}\n\tFIN\ngit status`, onFeature);
+  });
+
+  test('deja pasar el mensaje de commit armado con cat y un heredoc', () => {
+    assertAllowed(`git commit -m "$(cat <<'EOF'\nfix: algo (y "más)\n\n${plan}\nEOF\n)"`, onFeature);
+  });
+
+  test('deja pasar el here-string de PowerShell', () => {
+    assertAllowed(`@'\n${plan}\n'@ | gh issue comment 1 --body-file -`, onFeature, 'PowerShell');
+    assertAllowed(`@"\r\n${plan.replaceAll('\n', '\r\n')}\r\n"@ | gh issue comment 1 --body-file -`, onFeature, 'PowerShell');
+  });
+
+  test('sigue evaluando lo que viene antes y después', () => {
+    assertBlocked("cat <<'EOF' > a.md\ntexto\nEOF\ngit push origin main", onFeature, TO_PR);
+    assertBlocked("cat <<'EOF' && git push origin main\ntexto\nEOF", onFeature, TO_PR);
+    assertBlocked("@'\ntexto\n'@ | Set-Content a.md; git push origin main", onFeature, TO_PR, 'PowerShell');
+    assertBlocked('echo $((1<<2))\ngit push origin main', onFeature, TO_PR);
+  });
+
+  test('frena lo que sí se ejecuta: un heredoc a bash o una sustitución', () => {
+    assertBlocked("bash <<'EOF'\ngit push origin main\nEOF", onFeature, TO_PR);
+    assertBlocked('cat <<EOF\n$(git push origin main)\nEOF', onFeature, TO_PR);
+  });
+});
+
+describe('§4 · comandos envueltos', () => {
+  for (const command of [
+    'bash -c "git push origin main"',
+    "bash -lc 'cd . && git push origin main'",
+    'pwsh -NoProfile -Command "git push origin main"',
+    'cmd //c git push origin main',
+    'eval "git push origin main"',
+    'if true; then git push origin main; fi',
+    'for i in 1; do git push origin main; done',
+    '{ git push origin main; }',
+    '! git push origin main',
+    'env -i git push origin main',
+    'env FOO=1 git push origin main',
+    'sudo -E -u root git push origin main',
+    'timeout -k 5 60 git push origin main',
+    'nice -n 5 git push origin main',
+    'echo "$(git push origin main)"',
+    'echo `git push origin main`',
+    'git -C $(pwd) push origin main',
+    "# don't\ngit push origin main",
+  ]) {
+    test(`frena «${command.replace('\n', '⏎')}»`, () => assertBlocked(command, onFeature, TO_PR));
+  }
+
+  test('frena el push con xargs, que no muestra la rama', () => {
+    assertBlocked('echo main | xargs git push origin', onFeature, HIDDEN);
+  });
+
+  test('frena los bloques de PowerShell', () => {
+    assertBlocked('if ($true) {git push origin main}', onFeature, TO_PR, 'PowerShell');
+  });
+
+  test('un cd a una carpeta desconocida no pierde la rama actual', () => {
+    assertBlocked('cd "$(git rev-parse --show-toplevel)" && git commit -m x', onMain, CREATE_BRANCH);
+  });
+
+  test('deja pasar los mismos envoltorios en una rama de trabajo', () => {
+    assertAllowed('timeout 60 git push -u origin feat/1-esqueleto', onFeature);
+    assertAllowed('bash -c "git push origin feat/1-esqueleto"', onFeature);
+    assertAllowed('if git diff --quiet; then git push; fi', onFeature);
+    assertAllowed('git ls-files | xargs git add', onFeature);
+    assertAllowed("git commit -m 'usá `git push origin main`' # git push origin main; git push origin main", onFeature);
+    assertAllowed('gh api repos/{owner}/{repo}/pulls/1 | Out-String', onFeature, 'PowerShell');
+  });
+});
+
+describe('§4 · todas las ramas, hooks salteados y main por la API', () => {
+  for (const command of ['git push --all', 'git push origin --branches', 'git push --mirror']) {
+    test(`frena «${command}»`, () => assertBlocked(command, onFeature, TO_PR));
+  }
+
+  for (const command of [
+    'git push --no-verify origin feat/1-esqueleto',
+    'git commit --no-verify -m x',
+    'git commit -n -m x',
+    'git commit -anm x',
+    'git -c core.hooksPath=/dev/null commit -m x',
+  ]) {
+    test(`frena «${command}»`, () => assertBlocked(command, onFeature, NO_VERIFY));
+  }
+
+  test('no confunde el mensaje ni otras opciones con --no-verify', () => {
+    assertAllowed('git commit -m --no-verify', onFeature);
+    assertAllowed('git commit -am "nota" -uno', onFeature);
+    assertAllowed('git push -n origin feat/1-esqueleto', onFeature);
+  });
+
+  test('frena mover o borrar main con gh api, y deja leerla', () => {
+    assertBlocked('gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc', onFeature, TO_PR);
+    assertBlocked('gh api --method=DELETE repos/o/r/git/refs/heads/master', onFeature, TO_PR);
+    assertBlocked('gh api repos/o/r/git/refs/heads/main -f sha=abc', onFeature, TO_PR);
+    assertAllowed('gh api repos/o/r/git/refs/heads/main', onFeature);
+    assertAllowed('gh api -X PATCH repos/o/r/git/refs/heads/feat/x -f sha=abc', onFeature);
+  });
+});
+
+describe('§4 · si falla la guarda, frena', () => {
+  test('un error del script frena y lo explica', () => {
+    const result = run(`git ${'"$('.repeat(50000)}`, onFeature);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /falló el script/);
+  });
+
+  test('el hook pide frenar si no arranca o tarda de más', () => {
+    const { hooks } = JSON.parse(readFileSync(new URL('../plugins/codev/hooks/hooks.json', import.meta.url), 'utf8'));
+    for (const hook of hooks.PreToolUse.flatMap((entry) => entry.hooks)) assert.equal(hook.onFailure, 'block');
+  });
 });

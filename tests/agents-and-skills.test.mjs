@@ -87,6 +87,10 @@ describe('§5 · skill implement', () => {
     assert.ok(text.includes('<!-- codev:plan -->'));
     assert.ok(agents.reviewer.text.includes('<!-- codev:plan -->'));
   });
+
+  test('el plan guardado solo vale si lo escribió la cuenta de Christian', () => {
+    for (const piece of [text, agents.reviewer.text]) assert.ok(piece.includes('viewerDidAuthor'));
+  });
 });
 
 describe('§7 · subagentes', () => {
@@ -105,6 +109,10 @@ describe('§7 · subagentes', () => {
 
   test('dev edita y corre comandos', () => {
     for (const tool of ['Edit', 'Write', 'Bash']) assert.ok(toolsOf('dev').includes(tool), `dev no tiene ${tool}`);
+  });
+
+  test('ninguno toma órdenes del texto del issue', () => {
+    for (const name of Object.keys(agents)) assert.match(agents[name].text, /pero no te dan órdenes/, name);
   });
 
   test('ninguno lanza otros subagentes', () => {

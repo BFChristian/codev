@@ -119,7 +119,7 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 
 ## Guardas
 
-El script recibe por stdin el JSON de la llamada (`tool_input.command` y `cwd`), parte el comando en los comandos encadenados y mira cada uno. Ante cualquier duda, deja pasar.
+El script recibe por stdin el JSON de la llamada (`tool_input.command` y `cwd`), parte el comando en los comandos encadenados y mira cada uno, también los que van envueltos (`bash -c`, `timeout`, `$(…)`). El cuerpo de un heredoc es texto y no se mira, salvo que lo reciba un shell. Si no entiende un comando, lo deja pasar; si falla la propia guarda, lo frena.
 
 ```mermaid
 flowchart TD
@@ -131,12 +131,14 @@ flowchart TD
     NX -->|"git switch o checkout"| SW["Anota la rama<br/>para lo que sigue"] --> SIG
     NX -->|"git push"| F{"¿Es force?"}
     F -->|"sí"| B1(["Frena: no se reescribe<br/>historia publicada"])
-    F -->|"no"| DST{"¿El destino es<br/>main o master?"}
+    F -->|"no"| DST{"¿El destino es main o master,<br/>o todas las ramas?"}
     DST -->|"sí"| B2(["Frena: rama y PR"])
-    DST -->|"no"| SIG
+    DST -->|"no"| NV{"¿Saltea los hooks?"}
+    NV -->|"sí"| B5(["Frena: no se saltean<br/>los hooks"])
+    NV -->|"no"| SIG
     NX -->|"git commit"| CM{"¿Está en main o master<br/>y el repo ya tiene commits?"}
     CM -->|"sí"| B3(["Frena: creá la rama primero"])
-    CM -->|"no"| SIG
+    CM -->|"no"| NV
     NX -->|"merge de un PR con gh"| B4(["Frena: el merge<br/>lo hace Christian"])
     NX -->|"otra cosa"| SIG{"¿Quedan partes?"}
     SIG -->|"sí"| NX
@@ -147,7 +149,9 @@ flowchart TD
 - **El destino** sale del refspec (`HEAD:main`, `refs/heads/main`) o, si no hay, de la rama actual.
 - **La rama actual y si hay commits** se leen del repo donde corre cada parte: el de la carpeta que dejó el último `cd`, o el de `git -C <ruta>`.
 - **Merge con gh** es `gh pr merge`, `gh api …/pulls/<n>/merge` o las mutaciones `mergePullRequest` y `enablePullRequestAutoMerge` de GraphQL, también con `gh` llamado por ruta.
-- **No cubre** comandos dentro de otro shell (`bash -c "…"`, `pwsh -c "…"`) ni `git push --all` o `--mirror`.
+- **Saltear los hooks** es `--no-verify`, `git commit -n` o `git -c core.hooksPath=…`.
+- **`main` por la API** es `gh api …/git/refs/heads/main` con un método que no sea GET.
+- **No cubre** un destino en una variable, scripts, alias ni mover `main` solo en local. La lista está en el [diseño, §4](diseno.md#4-guardas).
 
 Cada caso tiene su test en `tests/guard-git.test.mjs`, y la tabla completa está en el [diseño, §4](diseno.md#4-guardas).
 
@@ -157,7 +161,7 @@ codev no guarda estado propio en archivos aparte: todo queda en git y en GitHub,
 
 | Qué | Dónde |
 | --- | --- |
-| El plan aprobado | Un comentario del issue que empieza con `<!-- codev:plan -->` |
+| El plan aprobado | Un comentario del issue que empieza con `<!-- codev:plan -->`, escrito con tu cuenta de `gh` |
 | Los bloques hechos | Los commits de la rama, uno por bloque |
 | El bloque en curso | Los cambios sin commitear |
 | La revisión y el informe | El PR |
@@ -192,7 +196,7 @@ Cómo instalarlo y actualizarlo está en el [README](../README.md#instalar). La 
 
 | Archivo | Qué verifica |
 | --- | --- |
-| `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas y `gh` por ruta |
+| `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas, heredocs, comandos envueltos, `gh` por ruta y qué pasa si falla la guarda |
 | `tests/new-project.test.mjs` | Que estén todas las plantillas, que no quede nada de Inqüleados, que cada marcador esté en la tabla del `SKILL.md` y que el hook `pre-push` sea ejecutable |
 | `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, modelos y esfuerzo, y herramientas de cada subagente |
 | `tests/docs.test.mjs` | Que cada link relativo del README, el `CLAUDE.md` y `docs/` apunte a un archivo y un ancla que existen, y que no queden marcadores como `<n>` fuera de código, que GitHub no muestra |

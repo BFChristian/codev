@@ -77,6 +77,8 @@ codev se activa por repo, solo en los proyectos de desarrollo. Así su estilo y 
 | Repos de QA | No | Trabajan con su propio flujo y sus propias herramientas |
 | Este repo, el kit | No | Acá se construye el plugin. Se prueba en un repo de prueba (ver [Desarrollar en local](#desarrollar-en-local)) |
 
+Necesitás [Node](https://nodejs.org) en el `PATH`: lo usan las guardas, y sin Node frenan todos los comandos.
+
 Una vez por compu, sumá el catálogo:
 
 ```bash

@@ -196,6 +196,7 @@ Con «tengo una idea…» o «¿qué te parece si…?», codev piensa la idea co
 | Force push | Guardas |
 | Commit en `main`, salvo el primero de un repo vacío | Guardas |
 | Mergear un PR | Guardas |
+| Saltear los hooks de git (`--no-verify`) | Guardas |
 | `git add -A` | Instrucción de `implement` |
 | Sumar dependencias sin preguntar | Instrucción del `dev` |
 | Armar documentos aparte para explicar | Instrucción del estilo |
@@ -221,6 +222,9 @@ La sesión principal, el que elijas (se recomienda Opus). El `planner` y el `rev
 
 **¿Las guardas me frenan a mí en la terminal?**
 No. Son un hook de Claude Code: frenan solo los comandos que corre Claude. A vos te frenan el push a `main` el hook `pre-push` de git que deja `new-project` y el ruleset «Protect main» de GitHub.
+
+**¿Por qué se frenan todos los comandos con un error de la guarda?**
+La guarda no pudo correr, y en ese caso frena. Casi siempre es porque falta Node en el `PATH`: probá `node --version`.
 
 **¿Cómo actualizo codev?**
 Una vez por compu, no por repo. Está en el [README](../README.md#actualizar).
