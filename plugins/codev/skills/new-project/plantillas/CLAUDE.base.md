@@ -4,6 +4,7 @@
 
 - {{descripcion}}
 - Idioma: docs, issues, commits, PR y textos de la interfaz en {{idioma}}. Identificadores de código en inglés.
+- Países: {{paises}}. De acá salen las reglas de datos personales de `codev:standards`.
 
 ## Antes de tocar código
 

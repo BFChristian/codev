@@ -33,6 +33,7 @@ flowchart TD
 | Implementar un issue | «Implementá el 12» · «veamos el ticket del login» | Plan, bloques con tu OK, revisión y PR |
 | Retomar | «Sigamos con el 12» | Te cuenta en qué quedó y sigue desde el bloque que falta |
 | Revisar una rama | «Revisá la rama con codev:reviewer» | Una tabla de hallazgos y un veredicto, sin tocar archivos |
+| Revisar contra las buenas prácticas | «Revisá esto contra las buenas prácticas» · `/codev:standards seguridad` | Una tabla con lo que no se cumple, con la regla y la sugerencia |
 | Arrancar un repo | `/codev:new-project` | Plantillas, `CLAUDE.md`, hook y la lista de lo que se configura a mano |
 
 «Ticket», «issue» o «historia» quieren decir un issue de GitHub del repo. Si lo nombrás por descripción, codev lo busca entre los abiertos: si hay uno claro lo nombra y sigue, si hay varios te pregunta cuál, y si no hay ninguno te ofrece redactarlo.
@@ -100,6 +101,19 @@ flowchart TD
 - **Bloque chico** (pocas líneas en archivos que ya existen): lo hace Claude directamente, sin el dev.
 - **Bloque delicado** (datos existentes, concurrencia, seguridad o un contrato de API o de datos): antes de arrancarlo, Claude te propone que lo haga el dev con Opus.
 - **De corrido:** si le decís «seguí de corrido», no frena después de cada bloque y deja una línea por bloque, como `▸ 2/4 · servicio y controller — filtra por dueño`.
+
+## Buenas prácticas
+
+codev trae listas cortas por tema: diseño (con SOLID), seguridad, datos personales, tests, API y base de datos, y accesibilidad. No tenés que pedirlas:
+
+- El plan dice qué temas toca cada bloque, el `dev` sigue esas reglas y el `reviewer` revisa contra ellas.
+- Cada regla tiene un código, como `SEG-3` o `DAT-8`, para que puedas buscarla en [`temas/`](../plugins/codev/skills/standards/temas).
+- Si el `CLAUDE.md` del proyecto dice otra cosa, gana el proyecto.
+
+En un proyecto que ya existe, sumá dos cosas una sola vez. `/codev:new-project` ya las deja en los nuevos:
+
+1. En el `CLAUDE.md`, sección «Contexto», los países de tus usuarios: `- Países: Argentina y Unión Europea.` De ahí salen las reglas de datos personales, que no reemplazan a un abogado.
+2. En `.claude/settings.json`, dentro de `permissions`, `"allow": ["Read(~/.claude/plugins/cache/bfchristian/**)"]`, para que Claude no te pida permiso cada vez que lee un tema.
 
 ## Cómo se ve en el chat
 
@@ -182,7 +196,7 @@ Con «tengo una idea…» o «¿qué te parece si…?», codev piensa la idea co
 
 `/codev:new-project` se escribe a propósito: Claude no la usa por su cuenta. En un repo vacío o recién creado:
 
-1. Te pregunta todo junto: nombre, descripción e idioma; dónde vive la doc (Drive, Notion o el repo); el stack y la carpeta de los `.feature`.
+1. Te pregunta todo junto: nombre, descripción e idioma; dónde vive la doc (Drive, Notion o el repo); los países de tus usuarios; el stack y la carpeta de los `.feature`.
 2. Te muestra qué archivos va a crear y espera tu OK.
 3. Crea las plantillas de issues y PR, el hook `pre-push`, `docs/flujo-de-trabajo.md`, el ADR 0000, el `CLAUDE.md` base y `.claude/settings.json` con codev activado.
 4. En un repo vacío hace el primer commit en `main` y el push lo hacés vos. Si el repo ya tiene commits, trabaja en la rama `chore/flujo-codev` y abre un PR.

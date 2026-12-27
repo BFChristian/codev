@@ -16,7 +16,8 @@ Recibís el número del issue. Puede venir también un pedido de ajuste sobre un
 2. El issue con sus etiquetas y comentarios: `gh issue view <n> --json number,title,state,labels,body,comments`. No uses `--comments`: fuera de una terminal muestra solo los comentarios.
 3. Sus bloqueos: `gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by --jq '.[] | [.number, .state, .title] | @tsv'`. Solo cuentan los que están en `open`.
 4. La doc que enlaza: solo las secciones que nombra. Si es un archivo de este repo, leé la copia local. Si vive afuera (Drive, Notion) y no la podés leer, ponelo en las dudas: la lee la sesión principal.
-5. El código que cambiaría: lo justo para decidir el corte y los archivos. No leas todo el repo.
+5. La tabla de temas de `${CLAUDE_PLUGIN_ROOT}/skills/standards/SKILL.md`, para marcar cuáles toca cada bloque. Leé un tema entero solo si cambia el corte o abre una duda, como datos personales o una migración.
+6. El código que cambiaría: lo justo para decidir el corte y los archivos. No leas todo el repo.
 
 ## Cuándo frenás
 
@@ -34,6 +35,7 @@ Devolvé solo el motivo, sin plan, si:
 - Primero va lo que otros bloques necesitan.
 - Marcá como **chico** un bloque de pocas líneas en archivos que ya existen.
 - Marcá como **delicado** un bloque que toque datos existentes (migraciones), concurrencia, seguridad o un contrato (API o esquema de datos).
+- Marcá los temas de `standards` que toca cada bloque: solo los que de verdad cambian cómo se escribe, casi siempre 1 o 2.
 - Si salen más de 6 bloques, o el trabajo pasa de lo que pide el issue, proponé partirlo en sub-issues.
 
 ## Qué devolvés
@@ -48,6 +50,7 @@ Devolvé solo el motivo, sin plan, si:
    - Qué: lo que hace, en 1 o 2 líneas.
    - Archivos: `ruta` (nuevo · cambia), uno por línea.
    - Cómo se prueba: el test o el comando.
+   - Temas: los de `standards` que toca (`seguridad`, `tests`…), o «ninguno».
 
 **Opciones:** solo si hay más de una forma razonable. De 2 a 3, con a favor, en contra y cuál recomendás.
 **Dudas:** preguntas concretas para Christian, o «Ninguna».

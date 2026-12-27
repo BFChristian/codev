@@ -12,6 +12,9 @@
     "codev@bfchristian": true
   },
   "permissions": {
+    "allow": [
+      "Read(~/.claude/plugins/cache/bfchristian/**)"
+    ],
     "deny": [
       "Bash(git push origin main)",
       "Bash(git push origin main *)",

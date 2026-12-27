@@ -44,7 +44,7 @@ const toolsOf = (name) => agents[name].meta.tools.split(',').map((tool) => tool.
 describe('§2 · nombres', () => {
   test('están las piezas de §2', () => {
     assert.deepEqual(Object.keys(agents).sort(), ['dev', 'planner', 'reviewer']);
-    assert.deepEqual(Object.keys(skills).sort(), ['implement', 'new-project', 'propose']);
+    assert.deepEqual(Object.keys(skills).sort(), ['implement', 'new-project', 'propose', 'standards']);
   });
 
   test('cada nombre es el del archivo o la carpeta, en minúsculas y con guiones', () => {

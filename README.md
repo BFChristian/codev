@@ -46,6 +46,7 @@ flowchart LR
 | `implement` | Skill | «Implementá el 12», «sigamos con el 12» | Lleva un issue por bloques hasta el PR, y retoma uno empezado |
 | `propose` | Skill | «Tengo una idea…» | Piensa una idea con 2 o 3 enfoques y redacta el issue |
 | `new-project` | Skill | `/codev:new-project` | Prepara un repo nuevo con el mismo flujo: plantillas, `CLAUDE.md` y protecciones de `main` |
+| `standards` | Skill | La usan los subagentes, o «revisá esto contra las buenas prácticas» | Reglas cortas por tema: diseño y SOLID, seguridad, datos personales, tests, API y base, accesibilidad |
 | `planner` | Subagente (Opus) | Lo llama `implement` | Investiga el issue y arma el plan en bloques |
 | `dev` | Subagente (Sonnet) | Lo llama `implement` | Implementa un bloque con sus tests |
 | `reviewer` | Subagente (Opus) | Lo llama `implement` antes del PR | Revisión independiente del diff |
