@@ -13,6 +13,7 @@ flowchart TB
         IM["implement"]
         PR["propose"]
         NP["new-project"]
+        SD["standards"]
     end
     PL["planner<br/>Opus · solo lectura"]
     DV["dev<br/>Sonnet · edita, sin git"]
@@ -44,7 +45,8 @@ Lo que está siempre en el contexto se paga en cada turno. Por eso las descripci
 | Pieza | Siempre en el contexto | A pedido |
 | --- | --- | --- |
 | Estilo `codev` | Su texto entero, en el prompt de sistema | — |
-| `implement` · `propose` | Nombre, descripción y `when_to_use`, en el listado de skills | El `SKILL.md` entero, cuando se usan. Queda en la conversación |
+| `implement` · `propose` · `standards` | Nombre, descripción y `when_to_use`, en el listado de skills | El `SKILL.md` entero, cuando se usan. Queda en la conversación |
+| Temas de `standards` | Nada | Solo los que toca el bloque, en el contexto del subagente que los lee |
 | `new-project` | Nada: tiene `disable-model-invocation` | El `SKILL.md`, cuando escribís `/codev:new-project` |
 | `planner` · `dev` · `reviewer` | Nombre y descripción, en el listado de subagentes | Sus instrucciones, en el contexto propio de cada subagente, no en el de la sesión |
 | Guardas | Nada: corren fuera del modelo | El mensaje, solo si frenan un comando |
@@ -82,6 +84,13 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 - **Cuándo:** solo con `/codev:new-project`, en un repo vacío o recién creado.
 - **Hace:** pregunta el nombre, la doc y el stack, y copia las plantillas de `plantillas/` completando los marcadores (`{{proyecto}}`, `{{doc}}`…).
 - **Devuelve:** el primer commit (repo vacío) o un PR desde `chore/flujo-codev` (repo con commits), y la lista de lo que se configura a mano en GitHub.
+
+### `standards` · skill
+
+- **Archivos:** `plugins/codev/skills/standards/SKILL.md` y un archivo por tema en `temas/` ([diseño §6.1](diseno.md#61-skill-standards)).
+- **Cuándo:** cuando un bloque toca diseño, seguridad, datos personales, tests, API y base de datos o accesibilidad. También si pedís una revisión contra las buenas prácticas.
+- **Hace:** da listas cortas de reglas con código (`SEG-3`) y fuentes. El `planner` marca los temas de cada bloque, el `dev` lee solo esos y el `reviewer` revisa contra ellos.
+- **Devuelve:** nada propio, salvo en una revisión a pedido: una tabla con lo que no se cumple.
 
 ### `planner` · subagente
 
@@ -199,6 +208,7 @@ Cómo instalarlo y actualizarlo está en el [README](../README.md#instalar). La 
 | `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas, heredocs, comandos envueltos, `gh` por ruta y qué pasa si falla la guarda |
 | `tests/new-project.test.mjs` | Que estén todas las plantillas, que no quede nada de Inqüleados, que cada marcador esté en la tabla del `SKILL.md` y que el hook `pre-push` sea ejecutable |
 | `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, modelos y esfuerzo, y herramientas de cada subagente |
+| `tests/standards.test.mjs` | Que cada tema esté en la tabla de la skill, con fecha, fuentes y hasta 15 reglas, y que toda regla citada exista |
 | `tests/docs.test.mjs` | Que cada link relativo del README, el `CLAUDE.md` y `docs/` apunte a un archivo y un ancla que existen, y que no queden marcadores como `<n>` fuera de código, que GitHub no muestra |
 
 El CI corre `node --test` y `claude plugin validate .` en cada PR, con una versión fija de Claude Code que se sube a mano en `.github/workflows/ci.yml`.

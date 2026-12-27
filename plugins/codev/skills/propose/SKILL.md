@@ -16,5 +16,5 @@ Esta skill no escribe código ni edita archivos. Como mucho, termina en un issue
    | Enfoque | Cómo | A favor | En contra | Esfuerzo (1 · 2 · 3 · 5 · 8) | Riesgo |
    | --- | --- | --- | --- | --- | --- |
 
-4. **Recomendá uno**, con el porqué, y decí qué falta decidir.
+4. **Recomendá uno**, con el porqué, y decí qué falta decidir. Si la idea toca datos personales, seguridad o un contrato, mirá ese tema de `codev:standards` y sumá al riesgo lo que aplique.
 5. **Si Christian elige uno, redactá el issue** con la plantilla del repo (`.github/ISSUE_TEMPLATE/`). Si el repo no tiene plantilla, usá las mismas partes: una historia con Gherkin o una tarea con «Listo cuando», el link a la doc y el fuera de alcance. Mostralo completo y crealo con `gh issue create` solo con su OK.

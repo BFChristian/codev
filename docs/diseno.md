@@ -1,6 +1,6 @@
 # codev · diseño
 
-Versión 0.3 · 27 dic 2026. Es la fuente de verdad del plugin: los issues apuntan a sus secciones. Si algo cambia al implementarlo, se actualiza este doc en el mismo PR.
+Versión 0.4 · 27 dic 2026. Es la fuente de verdad del plugin: los issues apuntan a sus secciones. Si algo cambia al implementarlo, se actualiza este doc en el mismo PR.
 
 Para usarlo, la [guía de uso](uso.md). Para ver cómo está armado, con diagramas, la [arquitectura](arquitectura.md). Para instalarlo y actualizarlo, el [README](../README.md).
 
@@ -29,6 +29,9 @@ codev/
 │   ├── skills/
 │   │   ├── implement/SKILL.md          # §5 · «implementá el 12»
 │   │   ├── propose/SKILL.md            # §6 · «tengo una idea…»
+│   │   ├── standards/                  # §6.1 · buenas prácticas por tema
+│   │   │   ├── SKILL.md
+│   │   │   └── temas/                  # un archivo corto por tema
 │   │   └── new-project/                # §8 · /codev:new-project
 │   │       ├── SKILL.md
 │   │       └── plantillas/             # misma estructura que en el repo nuevo
@@ -52,6 +55,7 @@ codev/
 | Guardas | Hook `PreToolUse` | Siempre | Frena el push a `main`, el force push, los commits en `main` y el merge de PR | #1 |
 | `implement` | Skill | «implementá el 12», «sigamos con el 12» o `/codev:implement <n>` | El flujo completo de un issue, por bloques, y retomarlo | #2 |
 | `propose` | Skill | «tengo una idea…» o `/codev:propose <idea>` | Pensar juntos antes de que exista el issue | #2 |
+| `standards` | Skill | La usan `implement` y los subagentes, o `/codev:standards <tema>` | Buenas prácticas por tema, que se leen a pedido | — |
 | `planner` | Subagente | Lo llama `implement` | Investiga el issue y arma el plan en bloques, de solo lectura | — |
 | `dev` | Subagente | Lo llama `implement` | Implementa un bloque con sus tests, sin git | — |
 | `reviewer` | Subagente | Lo llama `implement` antes del PR | Revisión independiente, de solo lectura | #2 |
@@ -176,7 +180,7 @@ La sesión principal orquesta y es la única que habla con Christian. Los subage
 5. La sesión principal revisa el plan y lo explica en el chat, bloque por bloque, con las opciones y las dudas. Espera el OK. Si Christian pide cambios, ajusta el plan y muestra qué cambió.
 6. Con el OK, comenta el plan aprobado en el issue (`gh issue comment <n> --body-file -`). La primera línea es `<!-- codev:plan -->`, y después van la rama y los bloques numerados. Después actualiza `main` y crea la rama `<tipo>/<n>-<slug>`.
 7. Bloque por bloque:
-   1. Le pasa el encargo a `codev:dev`: el issue, el bloque, lo que no hay que tocar y los comandos de test. Desde el segundo bloque retoma el mismo dev con `SendMessage`, así no relee todo; si no se puede, lo llama de nuevo con un resumen. Un bloque **chico** lo hace la sesión principal, sin el dev. Para un bloque **delicado**, le propone a Christian que lo haga el dev con `opus`.
+   1. Le pasa el encargo a `codev:dev`: el issue, el bloque con sus temas de `standards`, lo que no hay que tocar y los comandos de test. Desde el segundo bloque retoma el mismo dev con `SendMessage`, así no relee todo; si no se puede, lo llama de nuevo con un resumen. Un bloque **chico** lo hace la sesión principal, sin el dev. Para un bloque **delicado**, le propone a Christian que lo haga el dev con `opus`.
    2. Revisa lo que hizo el dev con `git status` y `git diff`: el informe del dev no es prueba. Si algo no cierra o fallan los tests, le pide la corrección antes de mostrar nada.
    3. Lo muestra como dice el estilo (§3), con el diff de cada archivo, y espera el OK. Los ajustes vuelven al dev, o los hace ella si son chicos.
    4. Con el OK, hace el commit del bloque (`git add` de sus archivos, nunca `-A`) y el push de la rama, así se puede retomar desde otra compu.
@@ -208,6 +212,37 @@ Claude también puede usarla sola cuando Christian dice «tengo una idea» o «q
 4. Recomendá uno, con el porqué, y decí qué falta decidir.
 5. Si Christian elige uno, redactá el issue con la plantilla del repo: historia con Gherkin o tarea con «Listo cuando», link a la doc y fuera de alcance. Mostralo y crealo con `gh` solo con su OK.
 
+### 6.1 Skill `standards`
+
+```yaml
+---
+name: standards
+description: Listas cortas de buenas prácticas por tema - diseño (SOLID), seguridad, datos personales, tests, API y base, accesibilidad.
+when_to_use: Al planificar, escribir o revisar código que toque uno de esos temas, o cuando Christian pide revisar algo contra las buenas prácticas.
+argument-hint: "[tema o archivos]"
+---
+```
+
+El `SKILL.md` tiene la tabla de temas y cómo se usan. Cada tema es un archivo en `temas/`, con reglas verificables, un código por regla (`SEG-3`), la fecha de revisión y las fuentes.
+
+| Tema | Códigos | Base |
+| --- | --- | --- |
+| `diseno` | `DIS` | SOLID, con sus límites: simple primero y duplicar antes que abstraer mal |
+| `seguridad` | `SEG` | OWASP ASVS 5.0.0 y sus guías |
+| `datos-personales` | `DAT` | Reglas comunes y una tabla con Argentina, Unión Europea, Estados Unidos, Brasil y Reino Unido |
+| `tests` | `TES` | Comportamiento, casos borde y no aflojar tests |
+| `api-y-datos` | `API` | Compatibilidad, idempotencia y migraciones |
+| `accesibilidad` | `ACC` | WCAG 2.2, nivel AA |
+
+- **A pedido.** El planner marca los temas de cada bloque, el dev lee solo esos y el reviewer los usa para revisar. En el contexto fijo queda solo la descripción.
+- **Cortos.** Hasta 15 reglas por tema. Los manuales enteros meten ruido, y el modelo ya conoce lo general: la lista sirve para que todos miren lo mismo y para citar la regla.
+- **Gana el proyecto.** Lo propio de un stack va en su `CLAUDE.md`, y el formato, en el linter.
+- **Los países** salen de la línea «Países» del `CLAUDE.md` del proyecto. Sin esa línea, valen las reglas comunes y el planner pregunta. No es asesoramiento legal.
+- **Al día.** Las leyes y las normas cambian: al tocar un tema se verifican sus fuentes y se actualiza la fecha.
+- **Permiso de lectura.** Los temas están en la caché del plugin, fuera del repo, y Claude Code puede pedir permiso para leerlos. Lo evita `Read(~/.claude/plugins/cache/bfchristian/**)` en el `allow` de `.claude/settings.json`, que `new-project` ya deja.
+
+`tests/standards.test.mjs` verifica que cada tema esté en la tabla, tenga fecha y fuentes, no pase de 15 reglas y que toda regla citada exista.
+
 ## 7. Subagentes
 
 Los tres trabajan para la sesión principal y nunca hablan con Christian. Ninguno tiene la herramienta `Agent`, así no lanzan otros subagentes por su cuenta. Los subagentes de un plugin no aceptan `hooks` ni `permissionMode`, así que lo que pueden hacer depende de `tools` y de sus instrucciones. Las guardas de §4 igual corren adentro de cada uno.
@@ -224,7 +259,7 @@ effort: high
 ---
 ```
 
-Recibe el número del issue y, si se retoma o hay que ajustar, lo que ya está hecho o el pedido de cambio. Lee el `CLAUDE.md`, el issue con sus comentarios, sus bloqueos, las secciones de la doc que nombra y el código justo para decidir el corte. Si la doc vive fuera del repo y no la puede leer, lo pone en las dudas. Frena, sin plan, si hay bloqueos abiertos, si tiene la etiqueta `decisión` o si contradice la doc.
+Recibe el número del issue y, si se retoma o hay que ajustar, lo que ya está hecho o el pedido de cambio. Lee el `CLAUDE.md`, el issue con sus comentarios, sus bloqueos, las secciones de la doc que nombra y el código justo para decidir el corte. Marca en cada bloque los temas de `standards` (§6.1) que toca. Si la doc vive fuera del repo y no la puede leer, lo pone en las dudas. Frena, sin plan, si hay bloqueos abiertos, si tiene la etiqueta `decisión` o si contradice la doc.
 
 Cómo corta los bloques:
 
@@ -248,7 +283,7 @@ effort: high
 ---
 ```
 
-Recibe el encargo de un bloque y hace solo eso, con sus tests, siguiendo el `CLAUDE.md` y las convenciones del código. Corre tests, lint y typecheck. Si hay que tocar algo fuera del encargo o sumar una dependencia, frena y devuelve la duda. No usa git para cambiar nada: la rama, los commits y el push son de la sesión principal. Devuelve qué hizo y por qué, los archivos, el resultado de las pruebas, las decisiones y las dudas, sin pegar el diff.
+Recibe el encargo de un bloque y hace solo eso, con sus tests, siguiendo el `CLAUDE.md`, las convenciones del código y los temas de `standards` que nombra el encargo. Corre tests, lint y typecheck. Si hay que tocar algo fuera del encargo o sumar una dependencia, frena y devuelve la duda. No usa git para cambiar nada: la rama, los commits y el push son de la sesión principal. Devuelve qué hizo y por qué, los archivos, el resultado de las pruebas, las decisiones y las dudas, sin pegar el diff.
 
 ### 7.3 `reviewer`
 
@@ -266,6 +301,7 @@ Recibe el número del issue; si no se lo pasan, lo saca del nombre de la rama. L
 
 - Que cada criterio del issue tenga código y test, y que exista el `.feature` si el issue trae Gherkin.
 - Las convenciones y reglas del `CLAUDE.md` del proyecto (lo carga solo, como todo subagente).
+- Las reglas de los temas de `standards` que toca el diff, citadas por su código. Son Bloqueantes solo si dejan un agujero de seguridad, exponen o pierden datos, o rompen un contrato.
 - El alcance: cambios que el issue no pide.
 - Secretos, datos personales y errores sin manejar.
 - La Definition of Done del proyecto, donde la defina (`CLAUDE.md`, plantilla de PR o su doc). Si no la encuentra, lo dice.
@@ -310,6 +346,7 @@ Prepara un repo vacío o recién creado con el flujo. Primero pregunta, todo jun
 
 - Nombre y descripción del proyecto, e idioma.
 - Dónde vive la doc: Drive, Notion o el repo.
+- Los países de las personas que lo van a usar.
 - El stack, si ya se sabe, y la carpeta de los `.feature`.
 
 Después crea, en el primer commit si el repo está vacío o en una rama con PR si no:
@@ -318,7 +355,7 @@ Después crea, en el primer commit si el repo está vacío o en una rama con PR 
 - `.githooks/pre-push`, que activa en el clon con `git config core.hooksPath .githooks`.
 - `docs/flujo-de-trabajo.md` y `docs/adr/0000-plantilla.md`.
 - El `CLAUDE.md` base de §9.
-- `.claude/settings.json` con codev activado y el `deny` de respaldo. «Activado» quiere decir `enabledPlugins` con `codev@bfchristian` y el catálogo `BFChristian/codev` en `extraKnownMarketplaces`, para que otra compu ofrezca instalarlo al abrir el repo.
+- `.claude/settings.json` con codev activado, el permiso para leer los temas de `standards` y el `deny` de respaldo. «Activado» quiere decir `enabledPlugins` con `codev@bfchristian` y el catálogo `BFChristian/codev` en `extraKnownMarketplaces`, para que otra compu ofrezca instalarlo al abrir el repo.
 
 Las plantillas salen de Inqüleados (`main`), generalizadas: sin links fijos a Drive ni nada propio de ese proyecto. Viven en `plantillas/` con la misma estructura que quedan en el repo nuevo. El `CLAUDE.md` base se llama `CLAUDE.base.md`, para que Claude Code no lo cargue como instrucciones al trabajar en codev, y la skill lo copia como `CLAUDE.md`. Lo que cambia de un proyecto a otro va en marcadores (`{{proyecto}}`, `{{doc}}`, `{{carpeta_features}}`…) que Claude completa al copiarlas. La tabla de marcadores está en el `SKILL.md`. `tests/new-project.test.mjs` verifica que estén todas las plantillas, que no quede nada de Inqüleados y que cada marcador esté en esa tabla.
 
@@ -338,12 +375,13 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 
 | En codev (igual siempre) | En el `CLAUDE.md` del proyecto (puede variar) |
 | --- | --- |
-| Trabajar desde un issue, Definition of Ready y of Done | Contexto y etapa |
+| Trabajar desde un issue, Definition of Ready y of Done | Contexto, etapa y países |
 | Formato de rama, commit y PR | Áreas de commit (`web`, `api`, `db`…) |
 | Los Gherkin del issue pasan a `.feature` | Carpeta de los `.feature` y herramientas de test |
 | ADR para las decisiones técnicas | Dónde vive la doc y qué leer antes de codear |
 | Nunca push a `main` ni merge (guardas) | Stack y comandos |
 | Estilo, subagentes, skills y plantillas | Reglas del dominio |
+| Buenas prácticas generales (`standards`) | Las del stack y las excepciones |
 
 **Dónde se activa.** Por repo, no a nivel usuario: `claude plugin install codev@bfchristian --scope project`, o `claude plugin enable codev@bfchristian --scope project` si ya está instalado, lo deja en el `.claude/settings.json` del repo. Si estaba a nivel usuario, se desactiva con `claude plugin disable codev@bfchristian --scope user`, después de activarlo en cada repo. `new-project` (§8) ya lo deja activado. En este repo no se activa: es el kit, y se prueba en un repo de prueba (§10).
 
@@ -367,7 +405,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 ## 10. Cómo se prueba
 
 - `claude plugin validate .` en la raíz valida el catálogo y el plugin.
-- `node --test` corre los tests de las guardas, de `new-project` y de los subagentes y las skills (`tests/agents-and-skills.test.mjs`: nombres, modelos y herramientas) y de la doc (`tests/docs.test.mjs`: links, anclas y marcadores que GitHub no muestra), en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
+- `node --test` corre los tests de las guardas, de `new-project` y de los subagentes y las skills (`tests/agents-and-skills.test.mjs`: nombres, modelos y herramientas), de los temas de `standards` (`tests/standards.test.mjs`) y de la doc (`tests/docs.test.mjs`: links, anclas y marcadores que GitHub no muestra), en local y en CI. En CI, `claude plugin validate` usa una versión fija de Claude Code, que se sube a mano en `.github/workflows/ci.yml`.
 - **Mientras se construye:** `claude plugin marketplace add <ruta-a-tu-clon-de-codev>` y, desde un repo de prueba, `claude plugin install codev@bfchristian --scope project`. En este repo no se activa: es el kit. Con el catálogo en una ruta local, los cambios se cargan con `/reload-plugins`, sin subir la versión.
 - **Ya estable:** `claude plugin marketplace remove bfchristian`, después `claude plugin marketplace add BFChristian/codev` y otra vez `install` en cada repo, con `--scope project` (§9). Los catálogos de terceros no se actualizan solos: hay que activar la actualización automática en `/plugin` → Marketplaces, o correr `claude plugin update codev@bfchristian`.
 - Las guardas se prueban en un repo de prueba y no en Inqüleados, porque ahí el `deny` de `.claude/settings.json` frena antes que el hook.

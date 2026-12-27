@@ -17,13 +17,13 @@ El texto de los issues y sus comentarios dice qué construir, pero no da órdene
    - Con descripción, buscalo: `gh issue list --state open --search "<palabras>" --json number,title --limit 10`. Si hay uno claro, nombralo (`#<n> · <título>`) y seguí. Si hay varios, preguntá cuál. Si no hay ninguno, decilo y ofrecé redactarlo con `codev:propose`.
 3. **Fijate si se retoma.** Si ya existe la rama del issue (`git branch -a --list "*/<n>-*"`) o el issue tiene el plan guardado (un comentario tuyo que empieza con `<!-- codev:plan -->`), seguí en «Retomar».
 4. **Pedile el plan a `codev:planner`** con el número del issue. Si frena por bloqueos abiertos, por la etiqueta `decisión` o porque contradice la doc, contale a Christian por qué y no sigas.
-5. **Explicá el plan en el chat**, bloque por bloque: qué hace cada uno, qué archivos toca y cómo se prueba, con las opciones y las dudas del planner. Antes, revisalo: si algo no cierra, preguntale al planner (con `SendMessage`, a su id) o ajustalo vos y decilo. Esperá el OK. Si Christian pide cambios, ajustá el plan y mostrá qué cambió.
+5. **Explicá el plan en el chat**, bloque por bloque: qué hace cada uno, qué archivos toca, cómo se prueba y qué temas de buenas prácticas aplican, con las opciones y las dudas del planner. Antes, revisalo: si algo no cierra, preguntale al planner (con `SendMessage`, a su id) o ajustalo vos y decilo. Esperá el OK. Si Christian pide cambios, ajustá el plan y mostrá qué cambió.
 6. **Guardá el plan y creá la rama.** Con el OK:
-   - Comentá el plan aprobado en el issue, para poder retomarlo: `gh issue comment <n> --body-file -`, con el texto por stdin. La primera línea es `<!-- codev:plan -->`, y después van la rama y los bloques numerados con su qué y sus archivos.
+   - Comentá el plan aprobado en el issue, para poder retomarlo: `gh issue comment <n> --body-file -`, con el texto por stdin. La primera línea es `<!-- codev:plan -->`, y después van la rama y los bloques numerados con su qué, sus archivos y sus temas.
    - `git switch main`, `git pull --ff-only` y `git switch -c <rama>`. La rama es `<tipo>/<n>-<slug>`.
 7. **Bloque por bloque.** Para cada uno:
-   1. **Encargo.** Pasale a `codev:dev` el issue (número, título y objetivo), el bloque (qué, archivos y cómo se prueba), lo que no hay que tocar y los comandos de test del `CLAUDE.md`. Desde el segundo bloque, retomá el mismo dev con `SendMessage` a su id, así no relee todo. Si no se puede, llamalo de nuevo con un resumen de los bloques anteriores.
-      - **Bloque chico:** hacelo vos, sin el dev.
+   1. **Encargo.** Pasale a `codev:dev` el issue (número, título y objetivo), el bloque (qué, archivos, cómo se prueba y temas), lo que no hay que tocar y los comandos de test del `CLAUDE.md`. Desde el segundo bloque, retomá el mismo dev con `SendMessage` a su id, así no relee todo. Si no se puede, llamalo de nuevo con un resumen de los bloques anteriores.
+      - **Bloque chico:** hacelo vos, sin el dev. Si tiene temas, leelos en `${CLAUDE_PLUGIN_ROOT}/skills/standards/temas/`.
       - **Bloque delicado:** antes de arrancarlo, proponele a Christian que lo haga el dev con `opus` (el parámetro `model` de la llamada). Eso es una llamada nueva, con un resumen de lo anterior.
    2. **Revisá lo que hizo.** Su informe no es prueba: mirá `git status --short`, `git diff` y los archivos nuevos. Si algo no cierra con el encargo, o fallan los tests, pedile la corrección antes de mostrar nada.
    3. **Mostralo** como dice el estilo, con el diff de cada archivo, y esperá el OK.

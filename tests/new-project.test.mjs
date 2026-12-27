@@ -105,6 +105,10 @@ describe('§8 · .claude/settings.json', () => {
     assert.deepEqual(settings.extraKnownMarketplaces.bfchristian.source, { source: 'github', repo: 'BFChristian/codev' });
   });
 
+  test('deja leer los temas de standards sin pedir permiso', () => {
+    assert.deepEqual(settings.permissions.allow, ['Read(~/.claude/plugins/cache/bfchristian/**)']);
+  });
+
   test('trae el deny de respaldo', () => {
     const deny = settings.permissions.deny;
     for (const rule of ['Bash(git push origin main)', 'Bash(git push --force *)', 'Bash(gh pr merge *)']) {

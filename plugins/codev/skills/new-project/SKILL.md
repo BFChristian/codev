@@ -15,6 +15,7 @@ El estilo `codev` define cómo se cuenta el trabajo: el plan antes de editar, lo
 2. **Preguntá todo junto** y esperá las respuestas:
    - Nombre del proyecto, descripción en una línea e idioma. Por defecto, español rioplatense con voseo.
    - Dónde vive la doc: Google Drive, Notion o el repo (`docs/`). Si es Drive o Notion, el link a la carpeta o página principal.
+   - Los países de las personas que lo van a usar, para las reglas de datos personales.
    - El stack, si ya se sabe, y la carpeta de los `.feature`. Por defecto, `tests/features`.
 3. **Mostrá el plan** como dice el estilo: los archivos que vas a crear y si van en el primer commit o en una rama con PR. Esperá el OK.
 4. **Prepará la rama.**
@@ -30,6 +31,7 @@ El estilo `codev` define cómo se cuenta el trabajo: el plan antes de editar, lo
    | `{{doc}}` | Dónde vive la doc: «Google Drive», «Notion» o «este repo» |
    | `{{doc_url}}` | El link a la doc. Si vive en el repo, `docs/` |
    | `{{carpeta_features}}` | La carpeta de los `.feature`, sin barra final |
+   | `{{paises}}` | Los países, como en «Argentina y Unión Europea», o «A definir» |
    | `{{stack}}` | El stack, o «A definir.» |
 
    - En `.github/ISSUE_TEMPLATE/config.yml` la URL tiene que ser completa. Si la doc vive en el repo, usá `https://github.com/<owner>/<repo>/tree/main/docs`. Si no hay remoto, borrá el bloque `contact_links` y dejá solo `blank_issues_enabled: false`.
