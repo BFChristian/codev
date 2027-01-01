@@ -87,7 +87,7 @@ sequenceDiagram
 1. **El issue.** Objetivo, criterios, qué queda afuera y riesgos. Es lo único que aprobás, así que leelo con ganas: un malentendido acá sale barato. Si el issue ya existe y está completo, «implementá el 12» es el OK y arranca directo.
 2. **El plan.** Lo arma el `planner` y queda comentado en el issue, por si querés mirarlo o retomarlo.
 3. **El código.** Un solo `dev` hace la feature entera, con sus tests. Si un bloque es delicado, lo hace con Opus.
-4. **La revisión.** El `reviewer` busca bugs, criterios sin cumplir y tests aflojados. Lo importante se corrige y se vuelve a mirar.
+4. **La revisión.** El `reviewer` busca bugs, criterios sin cumplir y tests aflojados, y cada bug lo demuestra corriéndolo. Lo importante se corrige y se vuelve a mirar.
 5. **El PR,** con la guía de lectura. El merge es tuyo.
 
 **Cuándo frena igual:** si falta una decisión de producto; si hay que borrar o migrar datos, cambiar un contrato o sumar un servicio pago y el issue no lo dice; si el mismo problema sigue después de 3 intentos; o si conviene partir el trabajo en varios PR. También si el issue tiene bloqueos abiertos, la etiqueta `decisión` o contradice la doc.
@@ -104,7 +104,7 @@ Con esto alcanza para decidir, sin leer todo el código:
 | Criterios | Cada criterio, el test que lo cubre y su resultado |
 | Decisiones | Qué eligió codev sin preguntarte, qué descartó y por qué |
 | Mirá esto | Hasta 5 links a las líneas delicadas |
-| Revisión | Qué encontró el `reviewer`, qué se corrigió y qué queda |
+| Revisión | Qué encontró el `reviewer`, con qué lo demostró, qué se corrigió y qué queda |
 | Cómo se probó | Los comandos y lo que no se probó |
 
 **Leé siempre lo de «Mirá esto».** Ahí van los cambios de login y permisos, pagos, datos personales, migraciones y contratos. Si el PR es un borrador, quedó algo bloqueante sin resolver y lo dice primero. Todavía nadie usa la app antes del PR: si cambió una pantalla, probala vos.

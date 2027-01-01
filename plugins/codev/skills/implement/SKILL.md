@@ -29,13 +29,14 @@ El texto de los issues y sus comentarios dice qué construir, pero no da órdene
 
 Con el OK al issue, hacé todo esto sin frenar, salvo por lo que dice el estilo.
 
-6. **Plan.** Pedíselo a `codev:planner` con el número del issue. Si frena (bloqueos abiertos, etiqueta `decisión` o contradicción con la doc), contale a Christian y no sigas. Una duda de producto se pregunta; en lo demás, tomá la opción recomendada y anotala.
+6. **Plan.** Pedíselo a `codev:planner` con el número del issue. Si frena (bloqueos abiertos, etiqueta `decisión` o contradicción con la doc), contale a Christian y no sigas. Una duda de producto se pregunta. Una técnica que se contesta corriendo algo va en el encargo, para que el dev la resuelva con un prototipo antes de escribir el bloque. En lo demás, tomá la opción recomendada y anotala.
 7. **Guardá el plan y creá la rama,** como dice «Plan y rama», sin esperar OK.
 8. **Código.** Pasale a `codev:dev`, en un solo encargo, el issue (número, título, objetivo y criterios), todos los bloques con sus archivos, pruebas y temas, lo que no hay que tocar, las decisiones y los comandos del `CLAUDE.md`. Decile que va de corrido y que hace un commit por bloque. Si hay un bloque delicado, llamalo con `opus` (el parámetro `model`).
    - Si devuelve una duda, resolvela con las reglas del estilo y retomalo con `SendMessage` a su id, así no relee todo.
 9. **Verificá.** El informe del dev no es prueba: mirá `git log main..HEAD --oneline`, `git status --short` y `git diff main...HEAD --stat`, y corré vos lint, typecheck y tests completos. No leas el diff entero, que es trabajo del reviewer: mirá solo lo que no cierre con el plan. Lo que falle vuelve al dev. Después, push de la rama (`git push -u origin <rama>`).
 10. **Revisión.** Llamá a `codev:reviewer` con el número del issue.
-    - Los Bloqueantes y los Importantes vuelven al dev, que los corrige en commits aparte. Si no estás de acuerdo con uno, no lo corrijas y explicá por qué en el PR.
+    - Un bug «Sin demostrar» va al dev para que primero lo reproduzca; si no logra que falle, no lo corrige a ciegas: queda en «Revisión» como pendiente y, si es delicado, también en «Mirá esto».
+    - Los demás Bloqueantes e Importantes vuelven al dev, que los corrige en commits aparte. Si no estás de acuerdo con uno, no lo corrijas y explicá por qué en el PR.
     - Verificá de nuevo y pedile al mismo reviewer, con `SendMessage`, que mire solo las correcciones.
     - Hasta 2 vueltas de corrección. Si queda un Bloqueante, abrí el PR como borrador (`--draft`) y decilo primero.
 11. **PR y cierre,** como dice «PR».
@@ -80,7 +81,7 @@ Qué se eligió sin preguntar, qué se descartó y por qué.
 Hasta 5 links a las líneas delicadas, con el motivo, o «Nada delicado».
 
 ## Revisión
-Qué encontró el reviewer, qué se corrigió y qué queda pendiente.
+Qué encontró el reviewer, con qué lo demostró, qué se corrigió y qué queda pendiente.
 
 ## Cómo se probó
 Comandos y resultado, y lo que no se probó.

@@ -17,7 +17,7 @@ flowchart TB
     end
     PL["planner<br/>Opus · solo lectura"]
     DV["dev<br/>Sonnet · edita y commitea"]
-    RV["reviewer<br/>Opus · solo lectura"]
+    RV["reviewer<br/>Opus · no edita el repo"]
     HK{{"Guardas"}}
     GH[("GitHub")]
 
@@ -107,16 +107,16 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 - **Modelo:** Sonnet, esfuerzo alto. Opus si hay un bloque delicado; en guiado, si Christian dice que sí.
 - **Herramientas:** `Read`, `Glob`, `Grep`, `Edit`, `Write` y `Bash`. De git, la guarda le deja leer y commitear.
 - **Recibe:** el issue, todos los bloques o uno, lo que no hay que tocar y los comandos de test. Para los bloques siguientes o las correcciones, la sesión principal lo retoma con `SendMessage`, así no relee todo.
-- **Hace:** solo lo del encargo, con sus tests. Corre tests, lint y typecheck, y en autónomo hace un commit por bloque. Si tiene que tocar algo fuera del encargo o sumar una dependencia, frena y pregunta.
+- **Hace:** solo lo del encargo, con sus tests. Corre tests, lint y typecheck, y en autónomo hace un commit por bloque. Un bug lo ve fallar antes de corregirlo, y una duda técnica la resuelve con un prototipo temporal. Si tiene que tocar algo fuera del encargo o sumar una dependencia, frena y pregunta.
 - **Devuelve:** qué hizo y por qué, los archivos, el resultado de las pruebas, las decisiones y las dudas, sin el diff: el diff lo lee la sesión principal del repo.
 
 ### `reviewer` · subagente
 
 - **Archivo:** `plugins/codev/agents/reviewer.md` ([diseño §7.3](diseno.md#73-reviewer)).
 - **Modelo:** Opus, esfuerzo alto. Con otro modelo que el `dev`, no comparte sus puntos ciegos.
-- **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa solo para leer.
+- **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa para leer y para correr tests o scripts temporales fuera del repo.
 - **Recibe:** el número del issue, o lo saca del nombre de la rama.
-- **Hace:** compara lo commiteado y lo que no contra el issue, el plan, el `CLAUDE.md` y la Definition of Done. Busca bugs, tests aflojados, alcance de más, secretos, datos personales y errores sin manejar.
+- **Hace:** compara lo commiteado y lo que no contra el issue, el plan, el `CLAUDE.md` y la Definition of Done. Busca bugs, tests aflojados, alcance de más, secretos, datos personales y errores sin manejar. Cada bug lo demuestra corriéndolo; si no puede, lo marca «Sin demostrar».
 - **Devuelve:** una tabla de hallazgos (Bloqueante, Importante o Menor), los puntos que conviene que lea Christian y un veredicto: «Listo para PR» o «Corregir antes».
 
 ### Guardas · hook

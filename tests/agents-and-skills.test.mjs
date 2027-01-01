@@ -142,3 +142,10 @@ describe('§7 · subagentes', () => {
     for (const name of Object.keys(agents)) assert.ok(!toolsOf(name).includes('Agent'), `${name} tiene Agent`);
   });
 });
+
+test('un bug «Sin demostrar» del reviewer tiene quien lo atienda en implement', () => {
+  const read = (path) => readFileSync(new URL(`../plugins/codev/${path}`, import.meta.url), 'utf8');
+  assert.match(read('agents/reviewer.md'), /\| Hallazgo \| Prueba \|/);
+  assert.match(read('agents/reviewer.md'), /«Sin demostrar»/);
+  assert.match(read('skills/implement/SKILL.md'), /«Sin demostrar» va al dev/);
+});

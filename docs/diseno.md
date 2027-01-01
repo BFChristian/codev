@@ -94,7 +94,7 @@ Para los dos usá la skill `codev:implement`.
 ## En autónomo
 - Juntá todas las preguntas y hacelas una sola vez, antes del OK.
 - Después del OK no pidas permiso para seguir ni muestres diffs. Escribí una línea por etapa: `▸ Plan · 5 bloques, comentado en el issue`.
-- Lo que no es de producto lo decidís vos: elegí la opción que recomendarías y anotala para el PR.
+- Lo que no es de producto lo decidís vos: si se contesta corriendo algo, con un prototipo chico; si no, con la opción que recomendarías. Anotala para el PR.
 - Frená y preguntá solo si:
   - falta una decisión de producto que el issue y la doc no responden;
   - hay que borrar o migrar datos existentes, cambiar un contrato público (API o esquema de datos) o sumar un servicio pago, y el issue no lo dice;
@@ -110,6 +110,7 @@ Para los dos usá la skill `codev:implement`.
 ## Siempre
 - Si ves una mejora o un riesgo fuera del alcance, no lo implementes: anotalo para el final.
 - Si falla un test, decí cuál y qué vas a probar. No pegues el log entero.
+- Un bug se corrige después de verlo fallar.
 - No digas que algo anda sin haberlo corrido. Lo que no probaste, decilo.
 
 ## Al cerrar
@@ -202,7 +203,7 @@ La sesión principal orquesta y es la única que habla con Christian. Los subage
 | Bloque chico | Lo hace el `dev`, dentro del encargo | Lo hace la sesión |
 | Bloque delicado | Todo el encargo va con `opus`, sin preguntar | Se le propone `opus` a Christian |
 | Verificación | La sesión corre lint, typecheck y tests, y mira commits y archivos. El diff entero lo lee el `reviewer` | La sesión lee el diff de cada bloque y corre todo al final |
-| Revisión | Bloqueantes e Importantes vuelven al `dev`. El `reviewer` mira solo las correcciones, hasta 2 vueltas | Cada hallazgo se cuenta con una propuesta, y se corrige como un bloque más |
+| Revisión | Bloqueantes e Importantes vuelven al `dev`; un bug sin demostrar, primero para reproducirlo. El `reviewer` mira solo las correcciones, hasta 2 vueltas | Cada hallazgo se cuenta con una propuesta, y se corrige como un bloque más |
 | PR | Con la guía de lectura. Si queda un Bloqueante, como borrador | Con la guía de lectura |
 
 **Cuándo frena el autónomo.** Falta una decisión de producto; hay que borrar o migrar datos, cambiar un contrato público o sumar un servicio pago y el issue no lo dice; el mismo problema sigue después de 3 intentos; o conviene partir el trabajo en varios PR. También si el `planner` frena: bloqueos abiertos, etiqueta `decisión` o contradicción con la doc.
@@ -305,7 +306,7 @@ effort: high
 ---
 ```
 
-Recibe el plan entero o un bloque, según el modo, y hace solo eso, con sus tests, siguiendo el `CLAUDE.md`, las convenciones del código y los temas de `standards` que nombra el encargo. Corre tests, lint y typecheck. Si hay que tocar algo fuera del encargo o sumar una dependencia, frena y devuelve la duda. En un bug, primero un test que lo reproduzca. Nunca afloja un test para que pase, y después de 3 intentos con el mismo problema frena y cuenta qué probó. En autónomo hace un commit por bloque; en guiado commitea la sesión principal, después del OK. La rama, el push y el PR nunca son suyos. Devuelve qué hizo y por qué, los archivos, qué test cubre cada criterio, el resultado de las pruebas, lo delicado, las decisiones y las dudas, sin pegar el diff.
+Recibe el plan entero o un bloque, según el modo, y hace solo eso, con sus tests, siguiendo el `CLAUDE.md`, las convenciones del código y los temas de `standards` que nombra el encargo. Corre tests, lint y typecheck. Si hay que tocar algo fuera del encargo o sumar una dependencia, frena y devuelve la duda. En un bug, primero lo ve fallar, con un test o con un comando, y no corrige lo que no pudo reproducir. Una duda técnica que se contesta corriendo algo la resuelve con un prototipo en una carpeta temporal, no adivinando; las de producto las devuelve. Nunca afloja un test para que pase. Si fallan 2 arreglos del mismo problema, comprueba la suposición que comparten, y después de 3 intentos frena y cuenta qué probó. En autónomo hace un commit por bloque; en guiado commitea la sesión principal, después del OK. La rama, el push y el PR nunca son suyos. Devuelve qué hizo y por qué, los archivos, qué test cubre cada criterio, el resultado de las pruebas, lo delicado, las decisiones y las dudas, sin pegar el diff.
 
 ### 7.3 `reviewer`
 
@@ -330,13 +331,15 @@ Recibe el número del issue; si no se lo pasan, lo saca del nombre de la rama. L
 - Secretos, datos personales y errores sin manejar.
 - La Definition of Done del proyecto, donde la defina (`CLAUDE.md`, plantilla de PR o su doc). Si no la encuentra, lo dice.
 
-Si el issue enlaza un archivo del mismo repo, lee la copia local: no tiene WebFetch. Solo usa Bash para leer (`git diff`, `git log`, `gh issue view`): no edita archivos ni hace commits. Antes de informar un hallazgo busca en el código algo que lo desmienta, y deja afuera el estilo: un reviewer al que se le piden problemas siempre encuentra alguno. Si le piden mirar correcciones, revisa solo esos commits.
+Si el issue enlaza un archivo del mismo repo, lee la copia local: no tiene WebFetch. Usa Bash para leer y para demostrar: corre los tests o un script corto en una carpeta temporal fuera del repo. No edita el repo, no hace commits, no instala nada ni toca servicios o datos reales. Que no escriba en el repo con Bash depende de su instrucción: la guarda solo le limita git y `gh`.
+
+Cada bug va con el comando que lo demuestra. El que no se puede correr sale marcado «Sin demostrar», con el porqué, para no perder un problema real; `implement` hace que el dev lo reproduzca antes de corregirlo y, si no lo logra, queda como pendiente en el PR. En lo delicado, además, comprueba de qué depende que no se rompa lo que ya usaba ese código. Estas reglas y las de bugs y prototipos del dev están adaptadas de las ideas de [pstack](https://github.com/cursor/plugins/tree/main/pstack), sin copiar su texto. Antes de informar un hallazgo busca en el código algo que lo desmienta, y deja afuera el estilo: un reviewer al que se le piden problemas siempre encuentra alguno. Si le piden mirar correcciones, revisa solo esos commits.
 
 Devuelve una tabla, los puntos que conviene que lea Christian y un veredicto, «Listo para PR» o «Corregir antes»:
 
-| Severidad | Archivo:línea | Hallazgo | Sugerencia |
-| --- | --- | --- | --- |
-| Bloqueante · Importante · Menor | | | |
+| Severidad | Archivo:línea | Hallazgo | Prueba | Sugerencia |
+| --- | --- | --- | --- | --- |
+| Bloqueante · Importante · Menor | | | | |
 
 - **Bloqueante:** un criterio del issue sin cumplir, un bug que da un resultado incorrecto o pierde datos, un test aflojado, un secreto o dato personal, un error sin manejar que rompe algo o una regla del `CLAUDE.md` que no se respeta.
 - **Importante:** conviene corregirlo en el mismo PR, pero no lo frena.

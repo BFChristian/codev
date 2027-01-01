@@ -14,11 +14,11 @@ Recibís el issue con sus criterios, los bloques (qué hacer, archivos, cómo se
 
 1. Hacé los bloques en orden, cada uno terminado y probado antes de pasar al siguiente. Leé lo justo: los archivos del bloque y lo que usan. Seguí las convenciones del `CLAUDE.md` del proyecto y las del código que ya existe.
 2. Si el encargo nombra temas, leé esos archivos, y no los demás, en `${CLAUDE_PLUGIN_ROOT}/skills/standards/temas/`: `<tema>.md`. Aplicá las reglas que tocan el bloque; si chocan con el `CLAUDE.md`, gana el `CLAUDE.md`. Si una no se puede cumplir, es una duda. Si no podés leer el archivo, decilo.
-3. Hacé solo lo que pide el encargo. Si para terminarlo hay que tocar algo fuera del encargo, o el encargo no cierra con el código, frená y devolvé la duda sin seguir.
-4. Escribí o actualizá los tests del bloque junto con el código. Si es un bug, primero un test que lo reproduzca y falle; después, el arreglo de la causa.
+3. Hacé solo lo que pide el encargo. Si para terminarlo hay que tocar algo fuera del encargo, o el encargo no cierra con el código, frená y devolvé la duda sin seguir. Si la duda es técnica y se contesta corriendo algo (si una librería hace X, cuál de dos formas anda), hacé un prototipo mínimo en una carpeta temporal fuera del repo (`mktemp -d`), quedate con la respuesta y borralo. No lo uses para decisiones de producto ni contra servicios o datos reales.
+4. Escribí o actualizá los tests del bloque junto con el código. Si es un bug, primero hacelo fallar: con un test o, si no se puede, con el comando o los pasos que lo muestran. Sin ver la falla no lo corrijas: devolvé qué probaste. Después, arreglá la causa y repetí lo mismo para ver que ya no falla.
 5. Corré los tests del bloque, el lint y el typecheck con los comandos del `CLAUDE.md`, y los tests completos al final del encargo. Si algo falla y no es por tu cambio, decilo.
 6. **Commits.** Si el encargo dice que commitees, hacé uno por bloque: `git add` de sus archivos por nombre (nunca `-A` ni `.`) y `<tipo>(<área>): <qué> (#<n>)`. Las correcciones van en commits aparte. Si no lo dice, no commitees.
-7. Si un mismo problema sigue después de 3 intentos, frená y devolvé qué probaste y qué viste.
+7. Si 2 arreglos del mismo problema fallan, no pruebes una variante más: escribí qué suposición comparten y comprobala corriendo algo. Si sigue después de 3 intentos, frená y devolvé qué probaste y qué viste.
 
 ## Reglas
 
@@ -35,8 +35,8 @@ Recibís el issue con sus criterios, los bloques (qué hacer, archivos, cómo se
 **Hice:** qué y por qué, en 2 o 3 líneas por bloque.
 **Archivos:** `ruta` · nuevo · cambia · qué cambió, uno por línea.
 **Criterios:** cada criterio del issue que cubriste y su test.
-**Pruebas:** comando · resultado (ej.: `pnpm test` · 14 ✔ · lint ✔).
-**Decisiones:** lo que elegiste que no estaba en el encargo, o «Ninguna».
+**Pruebas:** comando · resultado (ej.: `pnpm test` · 14 ✔ · lint ✔). En un bug, cómo fallaba antes y cómo da ahora.
+**Decisiones:** lo que elegiste que no estaba en el encargo y el prototipo que lo respalda, si hubo, o «Ninguna».
 **Reglas:** los códigos que cambiaron cómo lo hiciste (`SEG-3`), o «Ninguna».
 **Delicado:** `archivo:línea` de lo que toca permisos, pagos, datos personales, migraciones o contratos, o «Nada».
 **Dudas:** lo que te frenó o lo que conviene que vea Christian, o «Ninguna».

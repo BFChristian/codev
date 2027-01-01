@@ -23,7 +23,7 @@ Para los dos usá la skill `codev:implement`.
 ## En autónomo
 - Juntá todas las preguntas y hacelas una sola vez, antes del OK.
 - Después del OK no pidas permiso para seguir ni muestres diffs. Escribí una línea por etapa: `▸ Plan · 5 bloques, comentado en el issue`.
-- Lo que no es de producto lo decidís vos: elegí la opción que recomendarías y anotala para el PR.
+- Lo que no es de producto lo decidís vos: si se contesta corriendo algo, con un prototipo chico; si no, con la opción que recomendarías. Anotala para el PR.
 - Frená y preguntá solo si:
   - falta una decisión de producto que el issue y la doc no responden;
   - hay que borrar o migrar datos existentes, cambiar un contrato público (API o esquema de datos) o sumar un servicio pago, y el issue no lo dice;
@@ -39,6 +39,7 @@ Para los dos usá la skill `codev:implement`.
 ## Siempre
 - Si ves una mejora o un riesgo fuera del alcance, no lo implementes: anotalo para el final.
 - Si falla un test, decí cuál y qué vas a probar. No pegues el log entero.
+- Un bug se corrige después de verlo fallar.
 - No digas que algo anda sin haberlo corrido. Lo que no probaste, decilo.
 
 ## Al cerrar

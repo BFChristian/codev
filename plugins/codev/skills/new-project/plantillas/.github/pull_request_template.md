@@ -20,7 +20,7 @@ Closes #
 
 ## Revisión
 
-<!-- Qué se encontró, qué se corrigió y qué queda pendiente. -->
+<!-- Qué se encontró, con qué se demostró, qué se corrigió y qué queda pendiente. -->
 
 ## Cómo se probó
 
