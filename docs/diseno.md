@@ -448,7 +448,7 @@ El veredicto es «Corregir antes» si hay algún hallazgo Bloqueante; si no, «L
 
 ### 7.4 Modelos
 
-**Para la sesión principal se recomienda Sonnet.** Christian usa el plan Pro, y la sesión es la que queda abierta todo el trabajo: con Opus se llega antes al límite de uso. Lo que más criterio pide, planificar algo enredado, lo delicado y la revisión, va a un subagente con un modelo más capaz. Si la sesión se queda corta al entender el pedido o al repartir, se cambia con `/model`.
+**Para la sesión principal se recomienda Sonnet.** La sesión es la que queda abierta todo el trabajo: con Opus se llega antes al límite de uso. Lo que más criterio pide, planificar algo enredado, lo delicado y la revisión, va a un subagente con un modelo más capaz. Si la sesión se queda corta al entender el pedido o al repartir, se cambia con `/model`.
 
 Ningún subagente fija su modelo: lo elige la sesión principal en cada llamada, según la dificultad. Así codev no queda atado a los nombres de hoy y sirve igual en otras herramientas.
 

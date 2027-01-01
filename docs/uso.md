@@ -7,7 +7,7 @@ Cómo se trabaja con codev en un proyecto, paso a paso. Para instalarlo, mirá e
 - **codev activado en el repo.** En una sesión nueva, `/output-style` tiene que mostrar `codev:codev`. Si no, mirá «[Instalar](../README.md#instalar)».
 - **`gh` con sesión iniciada** (`gh auth status`): codev lee y comenta issues, crea ramas y abre PR con `gh`.
 - **Un `CLAUDE.md` en el proyecto,** con los comandos de lint, typecheck y tests, y las áreas de commit. `/codev:new-project` lo deja armado.
-- **Sonnet en la sesión principal** (`/model sonnet`). Alcanza para orquestar y gasta menos del límite del plan, sobre todo en Pro. Para lo delicado y la revisión, ella llama a un subagente con un modelo más capaz.
+- **Sonnet en la sesión principal** (`/model sonnet`). Alcanza para orquestar y gasta menos del límite del plan. Para lo delicado y la revisión, ella llama a un subagente con un modelo más capaz.
 
 ## Qué decir según lo que quieras
 
