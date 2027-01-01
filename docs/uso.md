@@ -36,6 +36,10 @@ flowchart TD
 | Retomar | «Sigamos con el 12» | Te cuenta en qué quedó y sigue con lo que falta, en el modo del plan |
 | Revisar una rama | «Revisá la rama con codev:reviewer» | Una tabla de hallazgos y un veredicto, sin tocar archivos |
 | Revisar contra las buenas prácticas | «Revisá esto contra las buenas prácticas» · `/codev:standards seguridad` | Una tabla con lo que no se cumple, con la regla y la sugerencia |
+| Que codev pueda usar tu app | «Armá la guía para probar la app» | Una guía en el repo, probada una vez. Desde ahí, codev usa la app cuando cambia una pantalla o una API |
+| Saber qué puede romper un cambio | «¿Qué puede romper el PR 18?» | De qué depende que sea seguro, con la prueba, y los riesgos |
+| Que un error no vuelva | «Siempre pasa lo mismo con las fechas» | Los casos, el arreglo que propone y, con tu OK, un PR |
+| Entender algo que ya existe | «Explicame cómo anda el login» | La explicación por partes, sin tocar nada |
 | Arrancar un repo | `/codev:new-project` | Plantillas, `CLAUDE.md`, hook y la lista de lo que se configura a mano |
 
 «Ticket», «issue» o «historia» quieren decir un issue de GitHub del repo. Si lo nombrás por descripción, codev lo busca entre los abiertos: si hay uno claro lo nombra y sigue, si hay varios te pregunta cuál, y si no hay ninguno lo redacta y te lo muestra.
@@ -47,7 +51,7 @@ flowchart TD
 | Cuándo | Una feature nueva o un cambio que toca varias partes | Configuración, un ajuste o pocas líneas |
 | Tu OK | Uno, al issue | Al plan y a cada bloque |
 | Qué ves | Una línea por etapa y el PR | El diff de cada bloque, con su explicación |
-| Cómo lo pedís | «De corrido» | «De a bloques» · «explicame» |
+| Cómo lo pedís | «De corrido» | «De a bloques» · «explicame mientras lo hacés» |
 
 Claude elige según el tamaño, te dice cuál eligió y lo cambiás cuando quieras.
 
@@ -144,6 +148,15 @@ En un proyecto que ya existe, sumá dos cosas una sola vez. `/codev:new-project`
 
 1. En el `CLAUDE.md`, sección «Contexto», los países de tus usuarios: `- Países: Argentina y Unión Europea.` De ahí salen las reglas de datos personales, que no reemplazan a un abogado.
 2. En `.claude/settings.json`, dentro de `permissions`, `"allow": ["Read(~/.claude/plugins/cache/bfchristian/**)"]`, para que Claude no te pida permiso cada vez que lee un tema.
+
+## Probar, medir riesgos y entender
+
+Cuatro skills sueltas, adaptadas de [pstack](https://github.com/cursor/plugins/tree/main/pstack). Se piden hablando:
+
+- **La guía para usar la app** (`create-verification-skill`) conviene armarla una vez por proyecto, apenas la app arranca en local. Sin ella, codev corre los tests pero no abre la app, y te lo avisa en el PR. Si la app cambió mucho, pedile «actualizá la guía».
+- **Qué puede romper un cambio** (`blast-radius`) sirve cuando un PR chico te da desconfianza. En login, pagos, datos personales, migraciones y contratos, el `reviewer` ya lo hace solo.
+- **Errores que se repiten** (`correct`): en vez de sumar otra regla escrita, busca que el error falle solo, con un tipo, un lint o un test.
+- **Entender algo** (`teach`): «explicame el PR 18» explica lo que ya está hecho. Si querés que te explique mientras trabaja, decí «de a bloques».
 
 ## Cómo se ve en el chat
 

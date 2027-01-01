@@ -1,7 +1,7 @@
 {
   "name": "codev",
   "version": "0.6.0",
-  "description": "Desarrollador autónomo: un OK al issue y la feature de corrido hasta el PR, o de a bloques si se lo pedís. Subagentes planner, dev y reviewer, buenas prácticas por tema y guardas que protegen main",
+  "description": "Desarrollador autónomo: un OK al issue y la feature de corrido hasta el PR, o de a bloques si se lo pedís. Con planner, dev y reviewer, skills para probar la app, medir riesgos, cortar errores repetidos y explicar código, y guardas que protegen main",
   "author": {
     "name": "Christian",
     "url": "https://github.com/BFChristian"

@@ -33,7 +33,7 @@ Con el OK al issue, hacé todo esto sin frenar, salvo por lo que dice el estilo.
 7. **Guardá el plan y creá la rama,** como dice «Plan y rama», sin esperar OK.
 8. **Código.** Pasale a `codev:dev`, en un solo encargo, el issue (número, título, objetivo y criterios), todos los bloques con sus archivos, pruebas y temas, lo que no hay que tocar, las decisiones y los comandos del `CLAUDE.md`. Decile que va de corrido y que hace un commit por bloque. Si hay un bloque delicado, llamalo con `opus` (el parámetro `model`).
    - Si devuelve una duda, resolvela con las reglas del estilo y retomalo con `SendMessage` a su id, así no relee todo.
-9. **Verificá.** El informe del dev no es prueba: mirá `git log main..HEAD --oneline`, `git status --short` y `git diff main...HEAD --stat`, y corré vos lint, typecheck y tests completos. No leas el diff entero, que es trabajo del reviewer: mirá solo lo que no cierre con el plan. Lo que falle vuelve al dev. Después, push de la rama (`git push -u origin <rama>`).
+9. **Verificá.** El informe del dev no es prueba: mirá `git log main..HEAD --oneline`, `git status --short` y `git diff main...HEAD --stat`, y corré vos lint, typecheck y tests completos. No leas el diff entero, que es trabajo del reviewer: mirá solo lo que no cierre con el plan. Lo que falle vuelve al dev. Si cambió una pantalla o una API y el proyecto tiene `.claude/skills/verify-*/`, seguila: recorré en la app los criterios del issue y guardá la evidencia. Si el cambio dejó vieja esa guía, que el dev la actualice en la misma rama. Después, push de la rama (`git push -u origin <rama>`).
 10. **Revisión.** Llamá a `codev:reviewer` con el número del issue.
     - Un bug «Sin demostrar» va al dev para que primero lo reproduzca; si no logra que falle, no lo corrige a ciegas: queda en «Revisión» como pendiente y, si es delicado, también en «Mirá esto».
     - Los demás Bloqueantes e Importantes vuelven al dev, que los corrige en commits aparte. Si no estás de acuerdo con uno, no lo corrijas y explicá por qué en el PR.
@@ -50,7 +50,7 @@ Con el OK al issue, hacé todo esto sin frenar, salvo por lo que dice el estilo.
    2. **Revisá** `git status --short`, `git diff` y los archivos nuevos. Si algo no cierra, o fallan los tests, pedí la corrección antes de mostrar nada.
    3. **Mostralo** como dice el estilo y esperá el OK. Los ajustes vuelven al dev, o hacelos vos si son chicos.
    4. **Commit y push.** `git add` de los archivos del bloque y el commit `<tipo>(<área>): <qué> (#<n>)`. Después, push de la rama.
-9. **Verificá todo junto:** lint, typecheck y tests completos.
+9. **Verificá todo junto:** lint, typecheck y tests completos, y la app con `verify-*`, como en el paso 9 del autónomo.
 10. **Revisión** de `codev:reviewer`. Contale a Christian cada hallazgo con lo que proponés. Lo que haya que corregir va como un bloque más, y el reviewer vuelve a mirar solo eso.
 11. **PR y cierre,** como dice «PR».
 
@@ -89,7 +89,7 @@ Comandos y resultado, y lo que no se probó.
 
 - En «Mirá esto» van siempre los cambios de login y permisos, pagos, datos personales, migraciones y contratos. El link es al archivo en el último commit de la rama, con su línea.
 - Un criterio sin test va en la tabla con «Sin test» y el motivo. Nunca lo escondas.
-- Si cambió una pantalla y nadie usó la app, decilo en «Cómo se probó». Sumá capturas si las tenés.
+- Si cambió una pantalla y nadie usó la app, decilo en «Cómo se probó» y, si el proyecto no tiene guía `verify-*`, proponé `codev:create-verification-skill` en los pendientes. Sumá capturas si las tenés.
 
 Nunca mergees: el merge lo hace Christian. Cerrá con el informe del estilo.
 

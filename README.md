@@ -48,6 +48,10 @@ flowchart LR
 | `propose` | Skill | «Tengo una idea…» | Piensa una idea con 2 o 3 enfoques y redacta el issue |
 | `new-project` | Skill | `/codev:new-project` | Prepara un repo nuevo con el mismo flujo: plantillas, `CLAUDE.md` y protecciones de `main` |
 | `standards` | Skill | La usan los subagentes, o «revisá esto contra las buenas prácticas» | Reglas cortas por tema: diseño y SOLID, seguridad, datos personales, tests, API y base, accesibilidad |
+| `create-verification-skill` | Skill | «Armá la guía para probar la app» | Deja en el proyecto cómo abrir la app, usarla y guardar evidencia |
+| `blast-radius` | Skill | «¿Qué puede romper esto?» | Busca y comprueba lo que un cambio puede romper fuera de su diff |
+| `correct` | Skill | «Siempre pasa lo mismo con…» | Convierte un error repetido en un tipo, un lint o un test |
+| `teach` | Skill | «Explicame cómo anda…» | Explica un cambio o una parte del código, sin tocar nada |
 | `planner` | Subagente (Opus) | Lo llama `implement` | Investiga el issue y arma el plan en bloques |
 | `dev` | Subagente (Sonnet) | Lo llama `implement` | Implementa el plan con sus tests |
 | `reviewer` | Subagente (Opus) | Lo llama `implement` antes del PR | Busca bugs y criterios sin cumplir, con otra mirada |
@@ -160,4 +164,4 @@ Los dos corren en CI en cada PR. El CI instala una versión fija de Claude Code,
 
 ## Licencia
 
-MIT. Ver [LICENSE](LICENSE).
+MIT. Ver [LICENSE](LICENSE). Cuatro skills están adaptadas de pstack, de Lauren Tan, también MIT: su aviso está en [THIRD_PARTY_LICENSES.md](plugins/codev/THIRD_PARTY_LICENSES.md).

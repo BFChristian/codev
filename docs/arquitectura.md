@@ -14,6 +14,7 @@ flowchart TB
         PR["propose"]
         NP["new-project"]
         SD["standards"]
+        PS["create-verification-skill · blast-radius<br/>correct · teach"]
     end
     PL["planner<br/>Opus · solo lectura"]
     DV["dev<br/>Sonnet · edita y commitea"]
@@ -36,7 +37,7 @@ flowchart TB
 - **La sesión principal es el maestro.** Es la única que habla con Christian: usa las skills, reparte el trabajo, verifica lo que vuelve y hace la rama, el push y el PR.
 - **Los subagentes trabajan para ella** y nunca hablan con Christian. Ninguno tiene la herramienta `Agent`, así que no lanzan otros subagentes.
 - **Las guardas miran cada comando** de Bash o PowerShell, también los que corren los subagentes, y frenan los que rompen una regla de git. A los subagentes de codev les dejan menos: solo leer, y al `dev` también commitear.
-- **`implement` es la única skill que orquesta.** `propose` y `new-project` las hace la sesión principal sola.
+- **`implement` es la única skill que orquesta.** Las demás las hace la sesión principal sola.
 
 ## Qué ocupa contexto
 
@@ -45,7 +46,7 @@ Lo que está siempre en el contexto se paga en cada turno. Por eso las descripci
 | Pieza | Siempre en el contexto | A pedido |
 | --- | --- | --- |
 | Estilo `codev` | Su texto entero, en el prompt de sistema | — |
-| `implement` · `propose` · `standards` | Nombre, descripción y `when_to_use`, en el listado de skills | El `SKILL.md` entero, cuando se usan. Queda en la conversación |
+| `implement` · `propose` · `standards` · `create-verification-skill` · `blast-radius` · `correct` · `teach` | Nombre, descripción y `when_to_use`, en el listado de skills | El `SKILL.md` entero, cuando se usan. Queda en la conversación |
 | Temas de `standards` | Nada | Solo los que toca el bloque, en el contexto del subagente que los lee |
 | `new-project` | Nada: tiene `disable-model-invocation` | El `SKILL.md`, cuando escribís `/codev:new-project` |
 | `planner` · `dev` · `reviewer` | Nombre y descripción, en el listado de subagentes | Sus instrucciones, en el contexto propio de cada subagente, no en el de la sesión |
@@ -91,6 +92,18 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 - **Cuándo:** cuando un bloque toca diseño, seguridad, datos personales, tests, API y base de datos o accesibilidad. También si pedís una revisión contra las buenas prácticas.
 - **Hace:** da listas cortas de reglas con código (`SEG-3`) y fuentes. El `planner` marca los temas de cada bloque, el `dev` lee solo esos y el `reviewer` revisa contra ellos.
 - **Devuelve:** nada propio, salvo en una revisión a pedido: una tabla con lo que no se cumple.
+
+### `create-verification-skill` · `blast-radius` · `correct` · `teach` · skills
+
+- **Archivos:** un `SKILL.md` por carpeta en `plugins/codev/skills/` ([diseño §6.2](diseno.md#62-skills-adaptadas-de-pstack)). Están adaptadas de pstack; su licencia está en `plugins/codev/THIRD_PARTY_LICENSES.md`.
+- **Cuándo:** hablando. `implement` propone la primera si cambió una pantalla y falta la guía, y el `reviewer` lee `blast-radius` en lo delicado.
+
+| Skill | Qué hace | Qué deja |
+| --- | --- | --- |
+| `create-verification-skill` | Averigua cómo arrancar y usar la app, y lo prueba | `.claude/skills/verify-<app>/` en el proyecto, en un PR. Después la usa `implement` |
+| `blast-radius` | Comprueba de qué depende que un cambio sea seguro | Un informe en el chat, sin tocar el repo |
+| `correct` | Convierte un error repetido en estructura, un tipo, un lint o un test | Un PR, después de un OK |
+| `teach` | Explica algo que ya existe | La explicación en el chat, sin tocar el repo |
 
 ### `planner` · subagente
 
@@ -208,7 +221,7 @@ Cómo instalarlo y actualizarlo está en el [README](../README.md#instalar). La 
 | --- | --- |
 | `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas, heredocs, comandos envueltos, `gh` por ruta, permisos de cada subagente y qué pasa si falla la guarda |
 | `tests/new-project.test.mjs` | Que estén todas las plantillas, que no quede nada de Inqüleados, que cada marcador esté en la tabla del `SKILL.md` y que el hook `pre-push` sea ejecutable |
-| `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, modelos y esfuerzo, y herramientas de cada subagente |
+| `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, modelos y esfuerzo, herramientas de cada subagente, y la licencia y las conexiones de las skills adaptadas de pstack |
 | `tests/standards.test.mjs` | Que cada tema esté en la tabla de la skill, con fecha, fuentes y hasta 15 reglas, y que toda regla citada exista |
 | `tests/docs.test.mjs` | Que cada link relativo del README, el `CLAUDE.md` y `docs/` apunte a un archivo y un ancla que existen, y que no queden marcadores como `<n>` fuera de código, que GitHub no muestra |
 

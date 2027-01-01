@@ -32,9 +32,14 @@ codev/
 │   │   ├── standards/                  # §6.1 · buenas prácticas por tema
 │   │   │   ├── SKILL.md
 │   │   │   └── temas/                  # un archivo corto por tema
+│   │   ├── create-verification-skill/SKILL.md  # §6.2 · guía para usar la app
+│   │   ├── blast-radius/SKILL.md       # §6.2 · qué puede romper un cambio
+│   │   ├── correct/SKILL.md            # §6.2 · errores que se repiten
+│   │   ├── teach/SKILL.md              # §6.2 · explicar lo que ya existe
 │   │   └── new-project/                # §8 · /codev:new-project
 │   │       ├── SKILL.md
 │   │       └── plantillas/             # misma estructura que en el repo nuevo
+│   ├── THIRD_PARTY_LICENSES.md         # §6.2 · licencia de pstack
 │   └── agents/
 │       ├── planner.md                  # §7.1 · codev:planner
 │       ├── dev.md                      # §7.2 · codev:dev
@@ -56,6 +61,10 @@ codev/
 | `implement` | Skill | «agregá…», «implementá el 12», «sigamos con el 12» o `/codev:implement <n>` | El flujo completo, del pedido al PR, y retomarlo | #2 |
 | `propose` | Skill | «tengo una idea…» o `/codev:propose <idea>` | Pensar juntos antes de que exista el issue | #2 |
 | `standards` | Skill | La usan `implement` y los subagentes, o `/codev:standards <tema>` | Buenas prácticas por tema, que se leen a pedido | — |
+| `create-verification-skill` | Skill | «armá la guía para probar la app» | Guía del proyecto para abrir la app, usarla y guardar evidencia | — |
+| `blast-radius` | Skill | «¿qué puede romper esto?»; también la lee el `reviewer` | Qué puede romper un cambio fuera de su diff | — |
+| `correct` | Skill | «siempre pasa lo mismo con…» | Errores repetidos que pasan a un tipo, un lint o un test | — |
+| `teach` | Skill | «explicame cómo anda…» | Explica un cambio o una parte del código | — |
 | `planner` | Subagente | Lo llama `implement` | Investiga el issue y arma el plan en bloques, de solo lectura | — |
 | `dev` | Subagente | Lo llama `implement` | Implementa el plan, entero o de a un bloque, con sus tests y commits, sin push | — |
 | `reviewer` | Subagente | Lo llama `implement` antes del PR | Revisión independiente, de solo lectura | #2 |
@@ -202,7 +211,7 @@ La sesión principal orquesta y es la única que habla con Christian. Los subage
 | Código | Un solo encargo al `dev` con todos los bloques, y un commit por bloque | Un encargo por bloque. La sesión muestra el diff, espera el OK y commitea |
 | Bloque chico | Lo hace el `dev`, dentro del encargo | Lo hace la sesión |
 | Bloque delicado | Todo el encargo va con `opus`, sin preguntar | Se le propone `opus` a Christian |
-| Verificación | La sesión corre lint, typecheck y tests, y mira commits y archivos. El diff entero lo lee el `reviewer` | La sesión lee el diff de cada bloque y corre todo al final |
+| Verificación | La sesión corre lint, typecheck y tests, y mira commits y archivos. Si cambió una pantalla o una API, usa la app con la guía `verify-*` del proyecto, si existe (§6.2). El diff entero lo lee el `reviewer` | La sesión lee el diff de cada bloque y corre todo al final |
 | Revisión | Bloqueantes e Importantes vuelven al `dev`; un bug sin demostrar, primero para reproducirlo. El `reviewer` mira solo las correcciones, hasta 2 vueltas | Cada hallazgo se cuenta con una propuesta, y se corrige como un bloque más |
 | PR | Con la guía de lectura. Si queda un Bloqueante, como borrador | Con la guía de lectura |
 
@@ -265,6 +274,68 @@ El `SKILL.md` tiene la tabla de temas y cómo se usan. Cada tema es un archivo e
 - **Permiso de lectura.** Los temas están en la caché del plugin, fuera del repo, y Claude Code puede pedir permiso para leerlos. Lo evita `Read(~/.claude/plugins/cache/bfchristian/**)` en el `allow` de `.claude/settings.json`, que `new-project` ya deja.
 
 `tests/standards.test.mjs` verifica que cada tema esté en la tabla, tenga fecha y fuentes, no pase de 15 reglas y que toda regla citada exista.
+
+### 6.2 Skills adaptadas de pstack
+
+`create-verification-skill`, `blast-radius`, `correct` y `teach` salen de [pstack](https://github.com/cursor/plugins/tree/main/pstack), de Lauren Tan. Están acortadas, en español y ajustadas a este flujo. La licencia es MIT y su aviso va en `plugins/codev/THIRD_PARTY_LICENSES.md`, adentro del plugin porque es lo que se instala.
+
+Las cuatro se usan hablando, así que su descripción está en el contexto en todos los turnos. Ninguna depende de otra skill de pstack.
+
+#### `create-verification-skill`
+
+```yaml
+---
+name: create-verification-skill
+description: Arma o actualiza la guía del proyecto para abrir la app, usarla como un usuario y guardar evidencia (skill verify-<app>).
+when_to_use: Cuando Christian pide que codev pueda probar la app de verdad («armá la guía para probar la app») o cuando la que existe quedó vieja.
+argument-hint: "[app o función]"
+---
+```
+
+Arma en el proyecto `.claude/skills/verify-<app>/`: cómo arrancar la app, chequearla, usarla, guardar evidencia y limpiar, con un mapa de sus funciones principales. La prueba una vez de punta a punta; si no pudo, es un borrador y lo dice. También la actualiza cuando la app cambia, por eso no hay una skill aparte de mantenimiento. No toca el código de la app, no guarda credenciales y corre solo en local.
+
+`implement` sigue esa guía cuando cambió una pantalla o una API. Por ahora la recorre la sesión principal; cuando exista el `tester` (§11), la usa él.
+
+#### `blast-radius`
+
+```yaml
+---
+name: blast-radius
+description: Busca qué puede romper un cambio fuera de su diff y comprueba, corriendo código, de qué depende que sea seguro.
+when_to_use: Cuando Christian pregunta «¿qué puede romper esto?» o desconfía de un cambio o de un PR.
+argument-hint: "[PR, rama o archivos]"
+---
+```
+
+Busca lo que un cambio rompe en otra parte y una búsqueda no muestra, encuentra el hecho del que depende que sea seguro y lo comprueba corriendo código. Dice hasta dónde llegó, y lo que no pudo correr va «Sin demostrar». El `reviewer` lee este mismo archivo en lo delicado, así la regla está escrita en un solo lugar.
+
+#### `correct`
+
+```yaml
+---
+name: correct
+description: Busca errores que se repiten en el repo y hace que no puedan volver, con estructura, un tipo, un lint o un test.
+when_to_use: Cuando Christian dice que siempre pasa lo mismo, que ya corrigió algo antes, o pide que un error no vuelva a pasar.
+argument-hint: "[el error que se repite]"
+---
+```
+
+Junta los errores que pasaron al menos dos veces y elige el arreglo más fuerte que sirva: estructura, tipo, lint, test y, al final, una línea en el `CLAUDE.md`. Muestra hasta 3 y espera un OK. Después demuestra que cada chequeo falla con un caso que ya pasó, y abre un PR aparte. Lo grande va como issue.
+
+#### `teach`
+
+```yaml
+---
+name: teach
+description: Explica a fondo y en simple un cambio, un PR o una parte del código, sin tocar nada.
+when_to_use: Cuando Christian quiere entender algo que ya existe («explicame cómo anda el login», «no entiendo el PR 16»). Si pide que le expliques mientras lo hacés, es implement en modo guiado.
+argument-hint: "<tema, PR o archivos>"
+---
+```
+
+Explica algo que ya existe, por capas y en el chat, sin cambiar nada. Separa lo que está escrito de lo que supone. En pstack se apoya en otras dos skills, `how` y `why`; acá las dos partes van adentro. No se pisa con el modo guiado, que explica mientras hace un cambio.
+
+**Lo que no se trajo:** varios agentes compitiendo por la misma tarea, paneles de modelos, verificación formal y merge automático. Gastan mucho o sacan a Christian del merge.
 
 ## 7. Subagentes
 
@@ -333,7 +404,7 @@ Recibe el número del issue; si no se lo pasan, lo saca del nombre de la rama. L
 
 Si el issue enlaza un archivo del mismo repo, lee la copia local: no tiene WebFetch. Usa Bash para leer y para demostrar: corre los tests o un script corto en una carpeta temporal fuera del repo. No edita el repo, no hace commits, no instala nada ni toca servicios o datos reales. Que no escriba en el repo con Bash depende de su instrucción: la guarda solo le limita git y `gh`.
 
-Cada bug va con el comando que lo demuestra. El que no se puede correr sale marcado «Sin demostrar», con el porqué, para no perder un problema real; `implement` hace que el dev lo reproduzca antes de corregirlo y, si no lo logra, queda como pendiente en el PR. En lo delicado, además, comprueba de qué depende que no se rompa lo que ya usaba ese código. Estas reglas y las de bugs y prototipos del dev están adaptadas de las ideas de [pstack](https://github.com/cursor/plugins/tree/main/pstack), sin copiar su texto. Antes de informar un hallazgo busca en el código algo que lo desmienta, y deja afuera el estilo: un reviewer al que se le piden problemas siempre encuentra alguno. Si le piden mirar correcciones, revisa solo esos commits.
+Cada bug va con el comando que lo demuestra. El que no se puede correr sale marcado «Sin demostrar», con el porqué, para no perder un problema real; `implement` hace que el dev lo reproduzca antes de corregirlo y, si no lo logra, queda como pendiente en el PR. En lo delicado, además, aplica `blast-radius` (§6.2). Estas reglas y las de bugs y prototipos del dev están adaptadas de pstack. Antes de informar un hallazgo busca en el código algo que lo desmienta, y deja afuera el estilo: un reviewer al que se le piden problemas siempre encuentra alguno. Si le piden mirar correcciones, revisa solo esos commits.
 
 Devuelve una tabla, los puntos que conviene que lea Christian y un veredicto, «Listo para PR» o «Corregir antes»:
 
@@ -441,7 +512,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 
 ## 11. Después
 
-- Subagente `tester`: usa la app como una persona y la compara con los criterios, cuando cambia una pantalla o una API.
+- Subagente `tester`: usa la app como una persona, con la guía `verify-*`, y la compara con los criterios, cuando cambia una pantalla o una API.
 - Repartir entre varios `dev` a la vez, solo si las partes no comparten archivos, tienen acordado el contrato entre ellas y cada una se prueba sola. Cada uno en su propia copia del repo. Antes hay que medir que ahorre tiempo sin gastar mucho más.
 - Evals: casos fijos para saber si una versión mejora o empeora, con bugs puestos a propósito para el `reviewer`.
 - Subagente `bdd`, cuando Inqüleados tenga el monorepo (#11 de ese repo).

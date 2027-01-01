@@ -44,7 +44,16 @@ const toolsOf = (name) => agents[name].meta.tools.split(',').map((tool) => tool.
 describe('§2 · nombres', () => {
   test('están las piezas de §2', () => {
     assert.deepEqual(Object.keys(agents).sort(), ['dev', 'planner', 'reviewer']);
-    assert.deepEqual(Object.keys(skills).sort(), ['implement', 'new-project', 'propose', 'standards']);
+    assert.deepEqual(Object.keys(skills).sort(), [
+      'blast-radius',
+      'correct',
+      'create-verification-skill',
+      'implement',
+      'new-project',
+      'propose',
+      'standards',
+      'teach',
+    ]);
   });
 
   test('cada nombre es el del archivo o la carpeta, en minúsculas y con guiones', () => {
@@ -148,4 +157,33 @@ test('un bug «Sin demostrar» del reviewer tiene quien lo atienda en implement'
   assert.match(read('agents/reviewer.md'), /\| Hallazgo \| Prueba \|/);
   assert.match(read('agents/reviewer.md'), /«Sin demostrar»/);
   assert.match(read('skills/implement/SKILL.md'), /«Sin demostrar» va al dev/);
+});
+
+describe('§6.2 · skills adaptadas de pstack', () => {
+  const ADAPTED = ['blast-radius', 'correct', 'create-verification-skill', 'teach'];
+
+  test('se disparan hablando y no mandan a skills de pstack', () => {
+    for (const name of ADAPTED) {
+      const { meta, text } = skills[name];
+      assert.equal(meta['disable-model-invocation'], undefined, name);
+      assert.ok(meta.when_to_use, `${name} no tiene when_to_use`);
+      assert.doesNotMatch(text, /unslop|arena|\.cursor|poteto/, name);
+    }
+  });
+
+  test('el plugin lleva la licencia de pstack y nombra cada skill', () => {
+    const notice = readFileSync(join(PLUGIN, 'THIRD_PARTY_LICENSES.md'), 'utf8');
+    assert.match(notice, /Copyright \(c\) 2026 Lauren Tan/);
+    assert.match(notice, /Permission is hereby granted/);
+    for (const name of ADAPTED) assert.ok(notice.includes(`\`${name}\``), name);
+  });
+
+  test('el reviewer lee blast-radius en lo delicado', () => {
+    assert.ok(agents.reviewer.text.includes('${CLAUDE_PLUGIN_ROOT}/skills/blast-radius/SKILL.md'));
+  });
+
+  test('implement usa la guía que arma create-verification-skill', () => {
+    assert.ok(skills['create-verification-skill'].text.includes('.claude/skills/verify-<app>/'));
+    assert.ok(skills.implement.text.includes('.claude/skills/verify-*/'));
+  });
 });
