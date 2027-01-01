@@ -16,14 +16,14 @@ flowchart TB
         SD["standards"]
     end
     PL["planner<br/>Opus · solo lectura"]
-    DV["dev<br/>Sonnet · edita, sin git"]
+    DV["dev<br/>Sonnet · edita y commitea"]
     RV["reviewer<br/>Opus · solo lectura"]
     HK{{"Guardas"}}
     GH[("GitHub")]
 
     C <-->|"chat"| SP
     IM -->|"pide el plan"| PL
-    IM -->|"encarga cada bloque"| DV
+    IM -->|"encarga el plan o un bloque"| DV
     IM -->|"pide la revisión"| RV
     IM -.->|"si no hay issue"| PR
     SP -->|"Bash o PowerShell"| HK
@@ -33,9 +33,9 @@ flowchart TB
     HK -->|"git y gh que pasan"| GH
 ```
 
-- **La sesión principal es el maestro.** Es la única que habla con Christian: usa las skills, reparte el trabajo, revisa lo que vuelve y hace los commits, el push y el PR.
+- **La sesión principal es el maestro.** Es la única que habla con Christian: usa las skills, reparte el trabajo, verifica lo que vuelve y hace la rama, el push y el PR.
 - **Los subagentes trabajan para ella** y nunca hablan con Christian. Ninguno tiene la herramienta `Agent`, así que no lanzan otros subagentes.
-- **Las guardas miran cada comando** de Bash o PowerShell, también los que corren los subagentes, y frenan los que rompen una regla de git.
+- **Las guardas miran cada comando** de Bash o PowerShell, también los que corren los subagentes, y frenan los que rompen una regla de git. A los subagentes de codev les dejan menos: solo leer, y al `dev` también commitear.
 - **`implement` es la única skill que orquesta.** `propose` y `new-project` las hace la sesión principal sola.
 
 ## Qué ocupa contexto
@@ -59,16 +59,16 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 
 - **Archivo:** `plugins/codev/output-styles/codev.md` ([diseño §3](diseno.md#3-estilo-codev)).
 - **Cuándo:** en toda sesión de un repo con codev activado. `force-for-plugin` lo prende solo y `keep-coding-instructions` mantiene las instrucciones de programación de Claude Code.
-- **Qué hace:** define cómo se cuenta el trabajo. Plan por bloques antes de editar, el diff de cada bloque con una pausa para el OK, avisos cuando se desvía e informe al cerrar.
+- **Qué hace:** define los dos modos, autónomo y guiado, cuándo frenar, qué se muestra en cada uno y el informe al cerrar.
 - **Garantía:** ninguna. Es una instrucción. Lo que no puede fallar va en las guardas.
 
 ### `implement` · skill
 
 - **Archivo:** `plugins/codev/skills/implement/SKILL.md` ([diseño §5](diseno.md#5-skill-implement)).
-- **Cuándo:** «implementá el 12», «veamos el ticket del login», «sigamos con el 12» o `/codev:implement <n>`.
+- **Cuándo:** «agregá…», «implementá el 12», «veamos el ticket del login», «sigamos con el 12» o `/codev:implement <n>`.
 - **Recibe:** un número, una descripción o nada (lo que Christian acaba de pedir).
-- **Hace:** ubica el issue, pide el plan al `planner`, lo explica y espera el OK, guarda el plan en el issue, crea la rama y lleva cada bloque con el `dev`. Después corre los tests completos, pide la revisión al `reviewer` y abre el PR.
-- **Devuelve:** una rama con un commit por bloque, el PR con `Closes #<n>` y el informe.
+- **Hace:** ubica o redacta el issue, elige el modo, pide el plan al `planner`, lo guarda en el issue y crea la rama. En autónomo le pasa todo el plan al `dev`; en guiado, de a un bloque, con el OK de Christian. Después corre los tests completos, pide la revisión al `reviewer`, hace corregir lo que encontró y abre el PR.
+- **Devuelve:** una rama con un commit por bloque, el PR con `Closes #<n>` y la guía de lectura, y el informe.
 - **Modelo y herramientas:** los de la sesión.
 
 ### `propose` · skill
@@ -76,7 +76,7 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 - **Archivo:** `plugins/codev/skills/propose/SKILL.md` ([diseño §6](diseno.md#6-skill-propose)).
 - **Cuándo:** «tengo una idea…», «¿qué te parece si…?» o `/codev:propose <idea>`.
 - **Hace:** hasta 3 preguntas, una mirada al repo y la doc, 2 o 3 enfoques en una tabla y una recomendación. No escribe código.
-- **Devuelve:** el issue redactado con la plantilla del repo, que crea con `gh issue create` solo con el OK.
+- **Devuelve:** el issue redactado con la plantilla del repo, que crea con `gh issue create` solo con el OK. Si Christian quiere, sigue `implement`.
 
 ### `new-project` · skill
 
@@ -104,10 +104,10 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 ### `dev` · subagente
 
 - **Archivo:** `plugins/codev/agents/dev.md` ([diseño §7.2](diseno.md#72-dev)).
-- **Modelo:** Sonnet, esfuerzo alto. Opus en los bloques delicados, si Christian dice que sí.
-- **Herramientas:** `Read`, `Glob`, `Grep`, `Edit`, `Write` y `Bash`. No usa git para cambiar nada.
-- **Recibe:** el issue, el bloque, lo que no hay que tocar y los comandos de test. Desde el segundo bloque, la sesión principal lo retoma con `SendMessage`, así no relee todo.
-- **Hace:** solo ese bloque, con sus tests. Corre tests, lint y typecheck. Si tiene que tocar algo fuera del encargo o sumar una dependencia, frena y pregunta.
+- **Modelo:** Sonnet, esfuerzo alto. Opus si hay un bloque delicado; en guiado, si Christian dice que sí.
+- **Herramientas:** `Read`, `Glob`, `Grep`, `Edit`, `Write` y `Bash`. De git, la guarda le deja leer y commitear.
+- **Recibe:** el issue, todos los bloques o uno, lo que no hay que tocar y los comandos de test. Para los bloques siguientes o las correcciones, la sesión principal lo retoma con `SendMessage`, así no relee todo.
+- **Hace:** solo lo del encargo, con sus tests. Corre tests, lint y typecheck, y en autónomo hace un commit por bloque. Si tiene que tocar algo fuera del encargo o sumar una dependencia, frena y pregunta.
 - **Devuelve:** qué hizo y por qué, los archivos, el resultado de las pruebas, las decisiones y las dudas, sin el diff: el diff lo lee la sesión principal del repo.
 
 ### `reviewer` · subagente
@@ -116,8 +116,8 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 - **Modelo:** Opus, esfuerzo alto. Con otro modelo que el `dev`, no comparte sus puntos ciegos.
 - **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa solo para leer.
 - **Recibe:** el número del issue, o lo saca del nombre de la rama.
-- **Hace:** compara lo commiteado y lo que no contra el issue, el plan, el `CLAUDE.md` y la Definition of Done. Busca alcance de más, secretos, datos personales y errores sin manejar.
-- **Devuelve:** una tabla de hallazgos (Bloqueante, Importante o Menor) y un veredicto: «Listo para PR» o «Corregir antes».
+- **Hace:** compara lo commiteado y lo que no contra el issue, el plan, el `CLAUDE.md` y la Definition of Done. Busca bugs, tests aflojados, alcance de más, secretos, datos personales y errores sin manejar.
+- **Devuelve:** una tabla de hallazgos (Bloqueante, Importante o Menor), los puntos que conviene que lea Christian y un veredicto: «Listo para PR» o «Corregir antes».
 
 ### Guardas · hook
 
@@ -128,7 +128,7 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 
 ## Guardas
 
-El script recibe por stdin el JSON de la llamada (`tool_input.command` y `cwd`), parte el comando en los comandos encadenados y mira cada uno, también los que van envueltos (`bash -c`, `timeout`, `$(…)`). El cuerpo de un heredoc es texto y no se mira, salvo que lo reciba un shell. Si no entiende un comando, lo deja pasar; si falla la propia guarda, lo frena.
+El script recibe por stdin el JSON de la llamada (`tool_input.command`, `cwd` y, en un subagente, `agent_type`), parte el comando en los comandos encadenados y mira cada uno, también los que van envueltos (`bash -c`, `timeout`, `$(…)`). El cuerpo de un heredoc es texto y no se mira, salvo que lo reciba un shell. Si no entiende un comando, lo deja pasar; si falla la propia guarda, lo frena.
 
 ```mermaid
 flowchart TD
@@ -160,6 +160,7 @@ flowchart TD
 - **Merge con gh** es `gh pr merge`, `gh api …/pulls/<n>/merge` o las mutaciones `mergePullRequest` y `enablePullRequestAutoMerge` de GraphQL, también con `gh` llamado por ruta.
 - **Saltear los hooks** es `--no-verify`, `git commit -n` o `git -c core.hooksPath=…`.
 - **`main` por la API** es `gh api …/git/refs/heads/main` con un método que no sea GET.
+- **Los subagentes de codev** tienen además una lista de lo permitido: con git y `gh` leen, y el `dev` también usa `add`, `mv`, `rm` y `commit`. Lo demás se frena.
 - **No cubre** un destino en una variable, scripts, alias ni mover `main` solo en local. La lista está en el [diseño, §4](diseno.md#4-guardas).
 
 Cada caso tiene su test en `tests/guard-git.test.mjs`, y la tabla completa está en el [diseño, §4](diseno.md#4-guardas).
@@ -170,7 +171,7 @@ codev no guarda estado propio en archivos aparte: todo queda en git y en GitHub,
 
 | Qué | Dónde |
 | --- | --- |
-| El plan aprobado | Un comentario del issue que empieza con `<!-- codev:plan -->`, escrito con tu cuenta de `gh` |
+| El plan y el modo | Un comentario del issue que empieza con `<!-- codev:plan -->`, escrito con tu cuenta de `gh` |
 | Los bloques hechos | Los commits de la rama, uno por bloque |
 | El bloque en curso | Los cambios sin commitear |
 | La revisión y el informe | El PR |
@@ -205,7 +206,7 @@ Cómo instalarlo y actualizarlo está en el [README](../README.md#instalar). La 
 
 | Archivo | Qué verifica |
 | --- | --- |
-| `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas, heredocs, comandos envueltos, `gh` por ruta y qué pasa si falla la guarda |
+| `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas, heredocs, comandos envueltos, `gh` por ruta, permisos de cada subagente y qué pasa si falla la guarda |
 | `tests/new-project.test.mjs` | Que estén todas las plantillas, que no quede nada de Inqüleados, que cada marcador esté en la tabla del `SKILL.md` y que el hook `pre-push` sea ejecutable |
 | `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, modelos y esfuerzo, y herramientas de cada subagente |
 | `tests/standards.test.mjs` | Que cada tema esté en la tabla de la skill, con fecha, fuentes y hasta 15 reglas, y que toda regla citada exista |

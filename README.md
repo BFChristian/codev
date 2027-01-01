@@ -1,8 +1,8 @@
 # codev
 
-Suite de Claude Code para programar con un co-desarrollador, como en pair programming: plan por bloques, opciones, el diff de cada bloque antes de seguir e informe al cerrar. Es un plugin con un estilo de salida, skills, tres subagentes y guardas que protegen `main`.
+Suite de Claude Code que lleva un pedido hasta el PR: das un OK al issue, y codev planifica, programa, prueba y revisa de corrido. Para cambios chicos, o si se lo pedís, va de a bloques y te muestra cada diff. Es un plugin con un estilo de salida, skills, tres subagentes y guardas que protegen `main`.
 
-**Estado:** v0.4.0, estable.
+**Estado:** v0.6.0. El modo autónomo es nuevo: probalo primero con una feature mediana.
 
 ## Cómo funciona
 
@@ -20,13 +20,13 @@ flowchart LR
     subgraph A["Subagentes"]
         direction TB
         PL["planner · Opus<br/>arma el plan"]
-        D["dev · Sonnet<br/>implementa un bloque"]
+        D["dev · Sonnet<br/>implementa el plan"]
         R["reviewer · Opus<br/>revisa antes del PR"]
     end
     H{{"Guardas"}}
     G[("GitHub<br/>issues · ramas · PR")]
 
-    C <-->|"pedidos, plan,<br/>diffs y OK"| S
+    C <-->|"pedidos, issue,<br/>OK y PR"| S
     I --> PL
     I --> D
     I --> R
@@ -34,23 +34,24 @@ flowchart LR
     H -->|"si no rompe una regla"| G
 ```
 
-- **Pair programming:** antes de editar, Claude muestra el plan en bloques y espera tu OK. Después de cada bloque te muestra el diff y vuelve a esperar.
-- **Todo en el chat:** el plan, las dudas y los diffs van en la conversación, no en documentos aparte.
+- **Autónomo:** en una feature aprobás el issue y Claude sigue hasta el PR. Frena solo si falta una decisión tuya o hay algo riesgoso que el issue no dice.
+- **Guiado:** en un cambio chico, o si decís «de a bloques», te muestra el plan y el diff de cada bloque, y espera tu OK.
+- **PR que se leen rápido:** qué cambia, qué test cubre cada criterio, las decisiones y las pocas líneas que conviene mirar.
 - **Guardas:** frenan el push a `main`, el force push, los commits en `main` y el merge de PR, aunque Claude se equivoque. El merge lo hacés vos.
 
 ## Qué trae
 
 | Pieza | Tipo | Cómo se usa | Qué hace |
 | --- | --- | --- | --- |
-| `codev` | Estilo | Se activa solo | Plan por bloques, opciones, el diff de cada bloque, informe y próximos pasos |
-| `implement` | Skill | «Implementá el 12», «sigamos con el 12» | Lleva un issue por bloques hasta el PR, y retoma uno empezado |
+| `codev` | Estilo | Se activa solo | Los modos autónomo y guiado, cuándo frenar y el informe |
+| `implement` | Skill | «Agregá…», «implementá el 12», «sigamos con el 12» | Lleva un pedido o un issue hasta el PR, y retoma uno empezado |
 | `propose` | Skill | «Tengo una idea…» | Piensa una idea con 2 o 3 enfoques y redacta el issue |
 | `new-project` | Skill | `/codev:new-project` | Prepara un repo nuevo con el mismo flujo: plantillas, `CLAUDE.md` y protecciones de `main` |
 | `standards` | Skill | La usan los subagentes, o «revisá esto contra las buenas prácticas» | Reglas cortas por tema: diseño y SOLID, seguridad, datos personales, tests, API y base, accesibilidad |
 | `planner` | Subagente (Opus) | Lo llama `implement` | Investiga el issue y arma el plan en bloques |
-| `dev` | Subagente (Sonnet) | Lo llama `implement` | Implementa un bloque con sus tests |
-| `reviewer` | Subagente (Opus) | Lo llama `implement` antes del PR | Revisión independiente del diff |
-| Guardas | Hook | Siempre | Frenan el push a `main`, el force push, los commits en `main` y el merge de PR |
+| `dev` | Subagente (Sonnet) | Lo llama `implement` | Implementa el plan con sus tests |
+| `reviewer` | Subagente (Opus) | Lo llama `implement` antes del PR | Busca bugs y criterios sin cumplir, con otra mirada |
+| Guardas | Hook | Siempre | Frenan el push a `main`, el force push, los commits en `main` y el merge de PR, y limitan a los subagentes |
 
 ## Usar
 
@@ -58,15 +59,17 @@ A codev se le habla normal; no hace falta ningún comando.
 
 | Decís | Qué pasa |
 | --- | --- |
-| «Implementá el 12» · «veamos el ticket del login» | El `planner` arma el plan y Claude te lo explica. Con tu OK, el `dev` hace cada bloque y Claude te muestra el diff antes del commit. Al final revisa el `reviewer` y Claude abre el PR |
-| «Sigamos con el 12» | Retoma el issue: el plan quedó comentado en el issue y los bloques hechos salen de los commits de la rama |
+| «Agregá el login con Google» | Redacta el issue y espera tu OK. Después planifica, programa, prueba, revisa y abre el PR, sin más pausas |
+| «Implementá el 12» · «veamos el ticket del login» | Lo mismo, desde un issue que ya existe. Si está completo, arranca directo |
+| «Implementá el 12 de a bloques» | Te explica el plan y te muestra el diff de cada bloque antes del commit |
+| «Sigamos con el 12» | Retoma el issue: el plan quedó comentado en el issue y lo hecho sale de los commits de la rama |
 | «Tengo una idea…» · «¿qué te parece si…?» | Piensa la idea con vos, con 2 o 3 enfoques y una recomendación, y redacta el issue, que crea solo con tu OK |
 | `/codev:new-project` | Prepara un repo nuevo con el flujo y termina con la lista de lo que hay que configurar a mano en GitHub |
 | «Revisá la rama con codev:reviewer» | Una tabla de hallazgos y un veredicto, sin tocar archivos |
 
 También están como comandos: `/codev:implement <n>` y `/codev:propose <idea>`.
 
-El paso a paso, con diagramas y un ejemplo de cómo se ve un bloque en el chat, está en la [guía de uso](docs/uso.md).
+El paso a paso, con diagramas y ejemplos de cómo se ve en el chat, está en la [guía de uso](docs/uso.md).
 
 ## Instalar
 

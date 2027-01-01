@@ -9,7 +9,7 @@
     {
       "name": "codev",
       "source": "./plugins/codev",
-      "description": "Co-desarrollador en pair programming: plan por bloques, el diff de cada bloque, subagentes planner, dev y reviewer, y guardas que protegen main",
+      "description": "Desarrollador autónomo: un OK al issue y la feature de corrido hasta el PR, o de a bloques si se lo pedís. Subagentes planner, dev y reviewer, y guardas que protegen main",
       "category": "development",
       "homepage": "https://github.com/BFChristian/codev#readme"
     }

@@ -93,6 +93,29 @@ describe('§5 · skill implement', () => {
   });
 });
 
+describe('§3 · modos', () => {
+  const style = readFileSync(join(PLUGIN, 'output-styles', 'codev.md'), 'utf8');
+
+  test('el estilo e implement definen los dos modos', () => {
+    for (const mode of ['autónomo', 'guiado']) {
+      assert.match(style, new RegExp(`## En ${mode}`));
+      assert.match(skills.implement.text, new RegExp(`## Modo ${mode}`));
+    }
+  });
+
+  test('el diseño tiene el texto del estilo tal cual', () => {
+    const design = readFileSync(new URL('../docs/diseno.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    assert.ok(design.includes(style.replace(/\r\n/g, '\n').trim()), 'docs/diseno.md §3 no coincide con el estilo');
+  });
+
+  test('la guía de lectura del PR es la misma en implement y en la plantilla', () => {
+    const template = readFileSync(join(SKILLS_DIR, 'new-project', 'plantillas', '.github', 'pull_request_template.md'), 'utf8');
+    for (const section of ['En corto', 'Criterios', 'Decisiones', 'Mirá esto', 'Revisión', 'Cómo se probó']) {
+      for (const text of [skills.implement.text, template]) assert.match(text, new RegExp(`^## ${section}$`, 'm'), section);
+    }
+  });
+});
+
 describe('§7 · subagentes', () => {
   test('modelos y esfuerzo de §7.4', () => {
     assert.equal(agents.planner.meta.model, 'opus');

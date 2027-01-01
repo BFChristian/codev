@@ -42,8 +42,8 @@ function runRaw(input) {
   return spawnSync(process.execPath, [SCRIPT], { input, encoding: 'utf8' });
 }
 
-function run(command, cwd, tool = 'Bash') {
-  return runRaw(JSON.stringify({ tool_name: tool, tool_input: { command }, cwd }));
+function run(command, cwd, tool = 'Bash', agent) {
+  return runRaw(JSON.stringify({ tool_name: tool, tool_input: { command }, cwd, agent_type: agent }));
 }
 
 function assertBlocked(command, cwd, message, tool) {
@@ -312,6 +312,45 @@ describe('§4 · todas las ramas, hooks salteados y main por la API', () => {
     assertBlocked('gh api repos/o/r/git/refs/heads/main -f sha=abc', onFeature, TO_PR);
     assertAllowed('gh api repos/o/r/git/refs/heads/main', onFeature);
     assertAllowed('gh api -X PATCH repos/o/r/git/refs/heads/feat/x -f sha=abc', onFeature);
+  });
+});
+
+describe('§4 · permisos por subagente', () => {
+  const READS = [
+    'git diff main...HEAD', 'git log main..HEAD --oneline', 'git status --short', 'git show HEAD:README.md', 'git branch',
+    'git branch -a --list "*/12-*"', 'git branch --show-current', 'git branch -vv', 'git remote -v', 'git config --get user.name',
+    'git stash list', 'git -C . log | head -5', 'gh issue view 12 --json title,body', 'gh pr list', 'gh pr diff 3', 'gh search issues login',
+    "gh api repos/{owner}/{repo}/issues/12/dependencies/blocked_by --jq '.[].number'", 'npm test',
+  ];
+  const BRANCH_OR_REMOTE = [
+    'git push -u origin feat/1-esqueleto', 'git switch -c feat/x', 'git checkout -- README.md', 'git stash', 'git restore .', 'git reset --hard',
+    'git rebase main', 'git merge main', 'git clean -fd', 'git branch feat/x', 'git branch -D feat/x', 'git branch -m x', 'git tag v1',
+    'git remote set-url origin x', 'git config user.name x', 'git worktree add ../x', 'git pull', 'bash -c "git push origin feat/x"',
+  ];
+  const GH_WRITES = ['gh issue create -t x', 'gh issue comment 12 -b x', 'gh pr create -f', 'gh pr checkout 3', 'gh api repos/o/r/issues/12/comments -f body=x', 'gh repo delete o/r'];
+  const DEV = ['git add src/a.ts', 'git commit -m "feat(web): x (#12)"', 'git add a && git commit -m x', 'git mv a b', 'git rm a'];
+  const status = (command, agent) => run(command, onFeature, 'Bash', agent).status;
+
+  test('los tres leen', () => {
+    for (const agent of ['codev:planner', 'codev:dev', 'codev:reviewer']) for (const command of READS) assert.equal(status(command, agent), 0, `${agent}: ${command}`);
+  });
+
+  test('ninguno cambia la rama, el remoto ni GitHub', () => {
+    for (const agent of ['codev:dev', 'codev:reviewer']) for (const command of [...BRANCH_OR_REMOTE, ...GH_WRITES]) assert.equal(status(command, agent), 2, `${agent}: ${command}`);
+  });
+
+  test('solo el dev commitea, y sin reescribir', () => {
+    for (const command of DEV) {
+      assert.equal(status(command, 'codev:dev'), 0, command);
+      assert.equal(status(command, 'codev:planner'), 2, command);
+      assert.equal(status(command, 'codev:reviewer'), 2, command);
+    }
+    assert.equal(status('git commit --amend --no-edit', 'codev:dev'), 2);
+    assert.equal(run('git commit -m x', makeRepo(), 'Bash', 'codev:dev').status, 2, 'dev en main');
+  });
+
+  test('la sesión principal y los demás subagentes no cambian', () => {
+    for (const agent of [undefined, 'Explore', 'otro:dev']) for (const command of ['git push -u origin feat/1-esqueleto', 'git stash', 'gh issue comment 12 -b x']) assert.equal(status(command, agent), 0, `${agent}: ${command}`);
   });
 });
 
