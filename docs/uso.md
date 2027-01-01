@@ -7,7 +7,7 @@ Cómo se trabaja con codev en un proyecto, paso a paso. Para instalarlo, mirá e
 - **codev activado en el repo.** En una sesión nueva, `/output-style` tiene que mostrar `codev:codev`. Si no, mirá «[Instalar](../README.md#instalar)».
 - **`gh` con sesión iniciada** (`gh auth status`): codev lee y comenta issues, crea ramas y abre PR con `gh`.
 - **Un `CLAUDE.md` en el proyecto,** con los comandos de lint, typecheck y tests, y las áreas de commit. `/codev:new-project` lo deja armado.
-- **Opus en la sesión principal,** que es la que orquesta y decide cuándo frenar. El modelo de cada subagente lo elige ella.
+- **Sonnet en la sesión principal** (`/model sonnet`). Alcanza para orquestar y gasta menos del límite del plan, sobre todo en Pro. Para lo delicado y la revisión, ella llama a un subagente con un modelo más capaz.
 
 ## Qué decir según lo que quieras
 
@@ -326,7 +326,7 @@ Porque cada uno arranca sin contexto, gasta sus propios tokens y se pisa con los
 En los planes pagos, `/usage` separa el gasto por skill, subagente y plugin.
 
 **¿Qué modelo usa cada uno?**
-La sesión principal, el que elijas (se recomienda Opus). Ella elige el de cada subagente según la dificultad: uno más barato si el plan está claro, y uno de los más capaces para lo enredado, lo delicado y la revisión. Te dice cuál usó en cada etapa. Si querés uno en particular, pedíselo («el plan hacelo con Fable») o dejalo escrito en el `CLAUDE.md` del proyecto. En Copilot se usa lo que elijas en su selector. El porqué está en el [diseño, §7.4](diseno.md#74-modelos).
+La sesión principal, el que elijas (se recomienda Sonnet, para cuidar el límite del plan). Ella elige el de cada subagente según la dificultad: uno más barato si el plan está claro, y uno de los más capaces para lo enredado, lo delicado y la revisión. Te dice cuál usó en cada etapa. Si querés uno en particular, pedíselo («el plan hacelo con Fable») o dejalo escrito en el `CLAUDE.md` del proyecto. En Copilot se usa lo que elijas en su selector. El porqué está en el [diseño, §7.4](diseno.md#74-modelos).
 
 **¿Las guardas me frenan a mí en la terminal?**
 No. Son un hook de Claude Code: frenan solo los comandos que corre Claude. A vos te frenan el push a `main` el hook `pre-push` de git que deja `new-project` y el ruleset «Protect main» de GitHub.

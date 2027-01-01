@@ -448,9 +448,11 @@ El veredicto es «Corregir antes» si hay algún hallazgo Bloqueante; si no, «L
 
 ### 7.4 Modelos
 
+**Para la sesión principal se recomienda Sonnet.** Christian usa el plan Pro, y la sesión es la que queda abierta todo el trabajo: con Opus se llega antes al límite de uso. Lo que más criterio pide, planificar algo enredado, lo delicado y la revisión, va a un subagente con un modelo más capaz. Si la sesión se queda corta al entender el pedido o al repartir, se cambia con `/model`.
+
 Ningún subagente fija su modelo: lo elige la sesión principal en cada llamada, según la dificultad. Así codev no queda atado a los nombres de hoy y sirve igual en otras herramientas.
 
-- **Cómo se resuelve en Claude Code:** gana el parámetro `model` de la llamada; después, `CLAUDE_CODE_SUBAGENT_MODEL`; si no hay nada, [el modelo de la sesión](https://code.claude.com/docs/en/sub-agents#choose-a-model). Con la sesión en Opus y sin parámetro, todo corre en Opus, también el `dev`, que es donde se va casi todo el gasto. Por eso `implement` tiene un criterio corto y no lo deja librado a la herencia.
+- **Cómo se resuelve en Claude Code:** gana el parámetro `model` de la llamada; después, `CLAUDE_CODE_SUBAGENT_MODEL`; si no hay nada, [el modelo de la sesión](https://code.claude.com/docs/en/sub-agents#choose-a-model). Con la sesión en Sonnet y sin parámetro, todo corre en Sonnet, también la revisión; con la sesión en Opus, todo en Opus, también el `dev`, que es donde más se gasta. Por eso `implement` tiene un criterio corto y no lo deja librado a la herencia.
 - **El criterio:** uno más barato si el plan está claro; uno de los más capaces para lo enredado, lo delicado y la revisión; y el `reviewer`, si se puede, con otro modelo que el `dev`.
 - **En Copilot** no se pasa nada: se usa lo que Christian elija en su selector. [Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) elige modelos por pedido, pero va aparte de los subagentes, y cómo se combinan no está documentado.
 - **El esfuerzo** sigue en `high` para los tres.

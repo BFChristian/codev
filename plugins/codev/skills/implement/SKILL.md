@@ -59,7 +59,7 @@ Si en medio de un issue guiado Christian dice «seguí de corrido», pasá al pa
 
 ## Qué modelo usa cada uno
 
-Ningún subagente tiene un modelo fijo: lo elegís vos en cada llamada, con el parámetro `model`. Si no lo pasás, usa el de la sesión, que suele ser el más caro.
+Ningún subagente tiene un modelo fijo: lo elegís vos en cada llamada, con el parámetro `model`. Si no lo pasás, usa el de la sesión. Se recomienda que la sesión corra en Sonnet, así que **para lo que pide uno más capaz tenés que pasarlo vos:** no lo va a heredar.
 
 - **Alcanza uno más barato** si el plan está claro y los bloques son comunes. El dev es donde más se gasta, así que ahí es donde más conviene.
 - **Usá uno de los más capaces** para planificar algo enredado, para un bloque delicado, para revisar y si uno más barato ya falló.
