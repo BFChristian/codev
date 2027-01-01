@@ -44,7 +44,16 @@ const toolsOf = (name) => agents[name].meta.tools.split(',').map((tool) => tool.
 describe('§2 · nombres', () => {
   test('están las piezas de §2', () => {
     assert.deepEqual(Object.keys(agents).sort(), ['dev', 'planner', 'reviewer']);
-    assert.deepEqual(Object.keys(skills).sort(), ['implement', 'new-project', 'propose', 'standards']);
+    assert.deepEqual(Object.keys(skills).sort(), [
+      'blast-radius',
+      'correct',
+      'create-verification-skill',
+      'implement',
+      'new-project',
+      'propose',
+      'standards',
+      'teach',
+    ]);
   });
 
   test('cada nombre es el del archivo o la carpeta, en minúsculas y con guiones', () => {
@@ -93,6 +102,29 @@ describe('§5 · skill implement', () => {
   });
 });
 
+describe('§3 · modos', () => {
+  const style = readFileSync(join(PLUGIN, 'output-styles', 'codev.md'), 'utf8');
+
+  test('el estilo e implement definen los dos modos', () => {
+    for (const mode of ['autónomo', 'guiado']) {
+      assert.match(style, new RegExp(`## En ${mode}`));
+      assert.match(skills.implement.text, new RegExp(`## Modo ${mode}`));
+    }
+  });
+
+  test('el diseño tiene el texto del estilo tal cual', () => {
+    const design = readFileSync(new URL('../docs/diseno.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    assert.ok(design.includes(style.replace(/\r\n/g, '\n').trim()), 'docs/diseno.md §3 no coincide con el estilo');
+  });
+
+  test('la guía de lectura del PR es la misma en implement y en la plantilla', () => {
+    const template = readFileSync(join(SKILLS_DIR, 'new-project', 'plantillas', '.github', 'pull_request_template.md'), 'utf8');
+    for (const section of ['En corto', 'Criterios', 'Decisiones', 'Mirá esto', 'Revisión', 'Cómo se probó']) {
+      for (const text of [skills.implement.text, template]) assert.match(text, new RegExp(`^## ${section}$`, 'm'), section);
+    }
+  });
+});
+
 describe('§7 · subagentes', () => {
   test('modelos y esfuerzo de §7.4', () => {
     assert.equal(agents.planner.meta.model, 'opus');
@@ -117,5 +149,58 @@ describe('§7 · subagentes', () => {
 
   test('ninguno lanza otros subagentes', () => {
     for (const name of Object.keys(agents)) assert.ok(!toolsOf(name).includes('Agent'), `${name} tiene Agent`);
+  });
+});
+
+test('un bug «Sin demostrar» del reviewer tiene quien lo atienda en implement', () => {
+  const read = (path) => readFileSync(new URL(`../plugins/codev/${path}`, import.meta.url), 'utf8');
+  assert.match(read('agents/reviewer.md'), /\| Hallazgo \| Prueba \|/);
+  assert.match(read('agents/reviewer.md'), /«Sin demostrar»/);
+  assert.match(read('skills/implement/SKILL.md'), /«Sin demostrar» va al dev/);
+});
+
+describe('§6.2 · skills adaptadas de pstack', () => {
+  const ADAPTED = ['blast-radius', 'correct', 'create-verification-skill', 'teach'];
+
+  test('se disparan hablando y no mandan a skills de pstack', () => {
+    for (const name of ADAPTED) {
+      const { meta, text } = skills[name];
+      assert.equal(meta['disable-model-invocation'], undefined, name);
+      assert.ok(meta.when_to_use, `${name} no tiene when_to_use`);
+      assert.doesNotMatch(text, /unslop|arena|\.cursor|poteto/, name);
+    }
+  });
+
+  test('el plugin lleva la licencia de pstack y nombra cada skill', () => {
+    const notice = readFileSync(join(PLUGIN, 'THIRD_PARTY_LICENSES.md'), 'utf8');
+    assert.match(notice, /Copyright \(c\) 2026 Lauren Tan/);
+    assert.match(notice, /Permission is hereby granted/);
+    for (const name of ADAPTED) assert.ok(notice.includes(`\`${name}\``), name);
+  });
+
+  test('el reviewer lee blast-radius en lo delicado', () => {
+    assert.ok(agents.reviewer.text.includes('${CLAUDE_PLUGIN_ROOT}/skills/blast-radius/SKILL.md'));
+  });
+
+  test('implement usa la guía que arma create-verification-skill', () => {
+    assert.ok(skills['create-verification-skill'].text.includes('.claude/skills/verify-<app>/'));
+    assert.ok(skills.implement.text.includes('.claude/skills/verify-*/'));
+  });
+});
+
+describe('§5 · dudas de negocio', () => {
+  const style = readFileSync(join(PLUGIN, 'output-styles', 'codev.md'), 'utf8');
+
+  test('se preguntan con el diálogo y el silencio no es un sí', () => {
+    for (const tool of ['AskUserQuestion', 'ask_user']) assert.ok(style.includes(tool), tool);
+    assert.match(style, /no es un sí/);
+    assert.match(skills.implement.text, /^## Preguntar$/m);
+  });
+
+  test('ningún subagente las decide: se las devuelve a la sesión', () => {
+    assert.match(agents.planner.text, /\*\*Supuestos:\*\* solo técnicos/);
+    for (const name of ['dev', 'reviewer']) assert.ok(agents[name].text.includes('**(negocio)**'), name);
+    assert.ok(skills.implement.text.includes('**(negocio)**'));
+    for (const name of Object.keys(agents)) assert.ok(!toolsOf(name).includes('AskUserQuestion'), name);
   });
 });

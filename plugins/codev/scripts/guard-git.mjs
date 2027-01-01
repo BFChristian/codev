@@ -16,6 +16,9 @@ const RULES = {
   commitProtected: 'no se commitea en una rama protegida (main o master). Creá la rama primero: git switch -c <tipo>/<n>-<slug>.',
   noVerify: 'no se saltean los hooks de git: nada de --no-verify ni de cambiar core.hooksPath con -c. Si un hook falla, arreglá la causa.',
   hiddenPush: 'no se ve a qué rama va el push. Escribilo completo, sin xargs: git push origin <rama>.',
+  agentGit: 'un subagente de codev no cambia la rama, el remoto ni la historia. Eso lo hace la sesión principal: terminá y contalo en tu respuesta.',
+  agentReadOnly: 'este subagente es de solo lectura: con git y gh solo podés leer. Contá en tu respuesta lo que habría que cambiar.',
+  agentGh: 'un subagente de codev solo lee con gh. Los issues, los comentarios y el PR los maneja la sesión principal: contalo en tu respuesta.',
   merge: 'el merge lo hace Christian. Dejá el PR listo para revisión y avisale.',
 };
 
@@ -47,6 +50,36 @@ const POSIX_SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 const POWERSHELLS = new Set(['pwsh', 'powershell']);
 const EVAL = new Set(['eval', 'iex', 'invoke-expression']);
 const CD = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl']);
+
+// Subagentes de codev (agent_type del hook): con git y gh leen, y el dev además commitea.
+const READ_ONLY_AGENTS = new Set(['codev:planner', 'codev:reviewer']);
+const AGENTS = new Set([...READ_ONLY_AGENTS, 'codev:dev']);
+const DEV_GIT = new Set(['add', 'commit', 'mv', 'rm']);
+const READ_GIT = new Set([
+  'annotate', 'blame', 'cat-file', 'check-attr', 'check-ignore', 'count-objects', 'describe', 'diff', 'diff-tree', 'for-each-ref',
+  'grep', 'help', 'log', 'ls-files', 'ls-remote', 'ls-tree', 'merge-base', 'name-rev', 'rev-list', 'rev-parse', 'shortlog', 'show',
+  'show-ref', 'status', 'version', 'whatchanged',
+]);
+// Comandos de git que leen o escriben según cómo se llamen: las formas que solo leen.
+const READ_FORMS = new Map([
+  ['branch', (args) => args.every((arg) => /^(-[arvl]+|--(all|remotes|list|show-current|verbose|contains|no-contains|merged|no-merged|points-at|sort|format|column|no-column|no-color)(=.*)?)$/.test(arg) || !arg.startsWith('-'))
+    && (args.every((arg) => arg.startsWith('-')) || args.some((arg) => /^(-[arv]*l[arv]*|--(list|contains|no-contains|merged|no-merged|points-at))(=|$)/.test(arg)))],
+  ['tag', (args) => args.length === 0 || /^(-l|--list)$/.test(args[0])],
+  ['remote', (args) => args.length === 0 || ['-v', '--verbose', 'show', 'get-url'].includes(args[0])],
+  ['config', (args) => /^(--get|--get-all|--get-regexp|--list|-l|get|list)$/.test(args[0] ?? '')],
+  ['stash', (args) => ['list', 'show'].includes(args[0])],
+  ['worktree', (args) => args[0] === 'list'],
+]);
+const READ_GH = new Map([
+  ['issue', ['view', 'list', 'status']],
+  ['pr', ['view', 'list', 'diff', 'checks', 'status']],
+  ['repo', ['view', 'list']],
+  ['run', ['view', 'list', 'watch']],
+  ['workflow', ['view', 'list']],
+  ['release', ['view', 'list']],
+  ['label', ['list']],
+  ['auth', ['status']],
+]);
 
 // Parte el comando en partes (por &&, ||, ;, |, &, paréntesis y saltos de línea) y cada parte en
 // palabras, respetando comillas. Descarta las redirecciones y los comentarios. El cuerpo de un
@@ -365,7 +398,21 @@ function trackBranchChange(sub, args, dir, repos) {
   if (target) repos.get(dir).branch = target;
 }
 
-function checkGit(args, cwd, repos, viaXargs) {
+// Lo que puede hacer con git un subagente de codev. null si puede, o si no es uno.
+function checkAgentGit(agent, sub, args) {
+  if (!AGENTS.has(agent) || sub === undefined || READ_GIT.has(sub) || READ_FORMS.get(sub)?.(args)) return null;
+  if (READ_ONLY_AGENTS.has(agent)) return RULES.agentReadOnly;
+  return DEV_GIT.has(sub) && !(sub === 'commit' && args.includes('--amend')) ? null : RULES.agentGit;
+}
+
+function checkAgentGh(agent, args, positionals) {
+  if (!AGENTS.has(agent) || positionals.length === 0) return null;
+  const [group, action] = positionals;
+  const reads = group === 'api' ? apiMethod(args) === 'GET' : ['search', 'status', 'help', 'version'].includes(group) || READ_GH.get(group)?.includes(action);
+  return reads ? null : RULES.agentGh;
+}
+
+function checkGit(args, cwd, repos, viaXargs, agent) {
   let dir = cwd;
   let hooksPath = false;
   let i = 0;
@@ -376,6 +423,8 @@ function checkGit(args, cwd, repos, viaXargs) {
   }
   const sub = args[i];
   const rest = args.slice(i + 1);
+  const agentRule = checkAgentGit(agent, sub, rest);
+  if (agentRule) return agentRule;
   if (hooksPath && (sub === 'push' || sub === 'commit')) return RULES.noVerify;
   if (sub === 'push') return checkPush(rest, dir, repos, viaXargs);
   if (sub === 'commit') return checkCommit(rest, dir, repos);
@@ -395,7 +444,7 @@ function apiMethod(args) {
   return (method ?? (hasFields ? 'POST' : 'GET')).toUpperCase();
 }
 
-function checkGh(args) {
+function checkGh(args, agent) {
   const positionals = [];
   for (let i = 0; i < args.length; i++) {
     if (GH_WITH_VALUE.has(args[i])) { i++; continue; }
@@ -407,7 +456,7 @@ function checkGh(args) {
     if (apiMethod(args) !== 'GET' && positionals.slice(1).some((arg) => /(^|\/)git\/refs\/heads\/(main|master)\/?$/.test(arg))) return RULES.pushProtected;
     if (args.some((arg) => /\b(mergePullRequest|enablePullRequestAutoMerge)\b/.test(arg))) return RULES.merge;
   }
-  return null;
+  return checkAgentGh(agent, args, positionals);
 }
 
 // Saca lo que va delante del comando: palabras del shell, variables y comandos que envuelven a otro.
@@ -447,14 +496,14 @@ function innerCommand(exe, args, stdin) {
 }
 
 // Devuelve { rule, part } con la primera regla que rompe el comando, o null si puede pasar.
-function evaluate(command, cwd, powershell, repos = new Repos()) {
+function evaluate(command, cwd, powershell, agent, repos = new Repos()) {
   if (!/git|gh/i.test(command)) return null;
   let dir = cwd;
   for (const { words, stdin } of new Parser(command, powershell).parse()) {
     const { exe, args, viaXargs } = unwrap(words);
     const inner = innerCommand(exe, args, stdin);
     if (inner) {
-      const result = evaluate(inner.command, dir, inner.powershell, repos);
+      const result = evaluate(inner.command, dir, inner.powershell, agent, repos);
       if (result) return result;
       continue;
     }
@@ -463,9 +512,9 @@ function evaluate(command, cwd, powershell, repos = new Repos()) {
       const target = args.find((arg) => !arg.startsWith('-'));
       dir = target === undefined ? homedir() : toPath(dir, target);
     } else if (exe === 'git') {
-      rule = checkGit(args, dir, repos, viaXargs);
+      rule = checkGit(args, dir, repos, viaXargs, agent);
     } else if (exe === 'gh') {
-      rule = checkGh(args);
+      rule = checkGh(args, agent);
     }
     if (rule) return { rule, part: words.join(' ') };
   }
@@ -484,7 +533,7 @@ async function main() {
   const command = input?.tool_input?.command;
   if (typeof command !== 'string') return;
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd();
-  const result = evaluate(command, cwd, input.tool_name === 'PowerShell');
+  const result = evaluate(command, cwd, input.tool_name === 'PowerShell', input.agent_type);
   if (!result) return;
   process.stderr.write(`codev · guarda: ${result.rule}\nComando frenado: ${result.part}\n`);
   process.exitCode = 2;

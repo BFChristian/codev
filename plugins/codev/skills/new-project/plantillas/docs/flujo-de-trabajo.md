@@ -111,8 +111,10 @@ Se le habla normal; no hace falta ningún comando.
 | Qué le decís | Qué hace |
 | --- | --- |
 | «Tengo una idea…» o «¿qué te parece si…?» | Piensa la idea con 2 o 3 enfoques y redacta el issue, que crea solo con tu OK |
-| «Implementá el 12» o «veamos el ticket del login» | Lleva el issue hasta el PR por bloques: arma el plan y lo explica, y en cada bloque te muestra el diff y espera tu OK antes del commit |
-| «Sigamos con el 12» | Retoma un issue empezado desde el bloque que sigue |
+| «Agregá el login con Google» | Redacta el issue y espera tu OK. Después planifica, programa, prueba, revisa y abre el PR. Solo te frena si aparece una duda de negocio u otra decisión tuya |
+| «Implementá el 12» | Lo mismo, desde un issue que ya existe. Si está completo, arranca directo |
+| «Implementá el 12 de a bloques» | Te explica el plan y te muestra el diff de cada bloque, con tu OK antes del commit |
+| «Sigamos con el 12» | Retoma un issue empezado, con lo que falta |
 
 También están como comandos: `/codev:propose <idea>` y `/codev:implement <n>`.
 
