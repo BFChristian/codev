@@ -12,7 +12,7 @@ Closes #
 
 ## Decisiones
 
-<!-- Qué se eligió, qué se descartó y por qué. Si cambió una decisión del proyecto: link a la doc actualizada o al ADR. -->
+<!-- De negocio: qué se preguntó y qué se respondió. Técnicas: qué se eligió, qué se descartó y por qué. Si cambió una decisión del proyecto: link a la doc actualizada o al ADR. -->
 
 ## Mirá esto
 

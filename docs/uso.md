@@ -72,6 +72,10 @@ sequenceDiagram
     S->>GH: crea el issue
     S->>PL: número del issue
     PL-->>S: plan en bloques y dudas
+    opt Hay dudas de negocio
+        S->>C: preguntas con opciones
+        C->>S: respuestas
+    end
     S->>GH: comenta el plan y crea la rama
     S->>D: todos los bloques
     D-->>S: un commit por bloque y las pruebas
@@ -88,13 +92,31 @@ sequenceDiagram
     C->>GH: revisa y mergea con squash
 ```
 
-1. **El issue.** Objetivo, criterios, qué queda afuera y riesgos. Es lo único que aprobás, así que leelo con ganas: un malentendido acá sale barato. Si el issue ya existe y está completo, «implementá el 12» es el OK y arranca directo.
+1. **El issue.** Objetivo, criterios, qué queda afuera y riesgos. Es lo único que aprobás, salvo que aparezca una duda de negocio, así que leelo con ganas: un malentendido acá sale barato. Si el issue ya existe y está completo, «implementá el 12» es el OK y arranca directo.
 2. **El plan.** Lo arma el `planner` y queda comentado en el issue, por si querés mirarlo o retomarlo.
 3. **El código.** Un solo `dev` hace la feature entera, con sus tests. Si un bloque es delicado, lo hace con Opus.
 4. **La revisión.** El `reviewer` busca bugs, criterios sin cumplir y tests aflojados, y cada bug lo demuestra corriéndolo. Lo importante se corrige y se vuelve a mirar.
 5. **El PR,** con la guía de lectura. El merge es tuyo.
 
-**Cuándo frena igual:** si falta una decisión de producto; si hay que borrar o migrar datos, cambiar un contrato o sumar un servicio pago y el issue no lo dice; si el mismo problema sigue después de 3 intentos; o si conviene partir el trabajo en varios PR. También si el issue tiene bloqueos abiertos, la etiqueta `decisión` o contradice la doc.
+### Las dudas de negocio
+
+codev no supone nada que cambie qué hace la app: quién puede, límites, plata, textos, avisos o qué pasa si algo falla. Te lo pregunta en una ventana con opciones, con la recomendada primero, y siempre podés escribir otra respuesta. Por ejemplo:
+
+> **¿Cuántas fotos puede subir un dueño por propiedad?**
+>
+> 1. Hasta 10 (recomendada): alcanza para la mayoría y carga rápido
+> 2. Hasta 20: más detalle, y la página tarda más
+> 3. Sin límite
+
+- Las junta al armar el issue y el plan, así no te corta en medio del código. Si igual aparece una, frena y pregunta.
+- Lo que contestás queda en el issue y en «Decisiones» del PR.
+- Si te da lo mismo, contestá «elegí vos»: usa la recomendada y lo anota.
+- Lo técnico, como qué librería o qué índice, lo decide solo y te lo cuenta en el PR.
+- En Copilot la ventana existe, pero las preguntas van de a una. Si la herramienta no tiene ventana, te las hace numeradas en el chat.
+
+### Cuándo frena igual
+
+Si hay una duda de negocio; si hay que borrar o migrar datos, cambiar un contrato o sumar un servicio pago y el issue no lo dice; si el mismo problema sigue después de 3 intentos; o si conviene partir el trabajo en varios PR. También si el issue tiene bloqueos abiertos, la etiqueta `decisión` o contradice la doc.
 
 Para que no te pida permiso por cada comando, usá Claude Code en modo automático. Las versiones nuevas ya arrancan así en la terminal y en VS Code. Ese modo permite el push a `main`: lo frenan las guardas y el ruleset «Protect main», así que fijate que el ruleset esté activo.
 
@@ -106,7 +128,7 @@ Con esto alcanza para decidir, sin leer todo el código:
 | --- | --- |
 | En corto | Qué cambia para quien usa la app |
 | Criterios | Cada criterio, el test que lo cubre y su resultado |
-| Decisiones | Qué eligió codev sin preguntarte, qué descartó y por qué |
+| Decisiones | Lo de negocio que contestaste, y lo técnico que eligió codev, con el porqué |
 | Mirá esto | Hasta 5 links a las líneas delicadas |
 | Revisión | Qué encontró el `reviewer`, con qué lo demostró, qué se corrigió y qué queda |
 | Cómo se probó | Los comandos y lo que no se probó |
@@ -275,6 +297,7 @@ Con «tengo una idea…» o «¿qué te parece si…?», codev piensa la idea co
 | Que un subagente cambie la rama, haga push o escriba en GitHub | Guardas |
 | Aflojar un test para que pase | Instrucción del `dev`, y lo busca el `reviewer` |
 | `git add -A` | Instrucción de `implement` |
+| Seguir con una suposición de negocio | Instrucción de toda la suite, y lo busca el `reviewer` |
 | Sumar dependencias sin preguntar | Instrucción del `dev` |
 | Armar documentos aparte para explicar | Instrucción del estilo |
 

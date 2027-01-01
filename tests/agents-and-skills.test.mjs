@@ -187,3 +187,20 @@ describe('§6.2 · skills adaptadas de pstack', () => {
     assert.ok(skills.implement.text.includes('.claude/skills/verify-*/'));
   });
 });
+
+describe('§5 · dudas de negocio', () => {
+  const style = readFileSync(join(PLUGIN, 'output-styles', 'codev.md'), 'utf8');
+
+  test('se preguntan con el diálogo y el silencio no es un sí', () => {
+    for (const tool of ['AskUserQuestion', 'ask_user']) assert.ok(style.includes(tool), tool);
+    assert.match(style, /no es un sí/);
+    assert.match(skills.implement.text, /^## Preguntar$/m);
+  });
+
+  test('ningún subagente las decide: se las devuelve a la sesión', () => {
+    assert.match(agents.planner.text, /\*\*Supuestos:\*\* solo técnicos/);
+    for (const name of ['dev', 'reviewer']) assert.ok(agents[name].text.includes('**(negocio)**'), name);
+    assert.ok(skills.implement.text.includes('**(negocio)**'));
+    for (const name of Object.keys(agents)) assert.ok(!toolsOf(name).includes('AskUserQuestion'), name);
+  });
+});

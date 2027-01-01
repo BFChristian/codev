@@ -35,6 +35,7 @@ flowchart TB
 ```
 
 - **La sesión principal es el maestro.** Es la única que habla con Christian: usa las skills, reparte el trabajo, verifica lo que vuelve y hace la rama, el push y el PR.
+- **Las preguntas las hace ella,** con el diálogo de opciones. Si un subagente tiene una duda de negocio, se la devuelve.
 - **Los subagentes trabajan para ella** y nunca hablan con Christian. Ninguno tiene la herramienta `Agent`, así que no lanzan otros subagentes.
 - **Las guardas miran cada comando** de Bash o PowerShell, también los que corren los subagentes, y frenan los que rompen una regla de git. A los subagentes de codev les dejan menos: solo leer, y al `dev` también commitear.
 - **`implement` es la única skill que orquesta.** Las demás las hace la sesión principal sola.
@@ -112,7 +113,7 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 - **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa solo para leer.
 - **Recibe:** el número del issue y, si se retoma o hay que ajustar, lo que ya está hecho o el pedido de cambio.
 - **Hace:** lee el `CLAUDE.md`, el issue con sus comentarios y bloqueos, la doc que nombra y el código justo. Frena si hay bloqueos abiertos, la etiqueta `decisión` o una contradicción con la doc.
-- **Devuelve:** el plan en bloques (qué, archivos y cómo se prueba), marcando los chicos y los delicados, con opciones, dudas, supuestos y lo que queda fuera de alcance.
+- **Devuelve:** el plan en bloques (qué, archivos y cómo se prueba), marcando los chicos y los delicados, con opciones, dudas de negocio para preguntarle a Christian, dudas y supuestos técnicos, y lo que queda fuera de alcance.
 
 ### `dev` · subagente
 
@@ -129,7 +130,7 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 - **Modelo:** Opus, esfuerzo alto. Con otro modelo que el `dev`, no comparte sus puntos ciegos.
 - **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa para leer y para correr tests o scripts temporales fuera del repo.
 - **Recibe:** el número del issue, o lo saca del nombre de la rama.
-- **Hace:** compara lo commiteado y lo que no contra el issue, el plan, el `CLAUDE.md` y la Definition of Done. Busca bugs, tests aflojados, alcance de más, secretos, datos personales y errores sin manejar. Cada bug lo demuestra corriéndolo; si no puede, lo marca «Sin demostrar».
+- **Hace:** compara lo commiteado y lo que no contra el issue, el plan, el `CLAUDE.md` y la Definition of Done. Busca bugs, tests aflojados, alcance de más, secretos, datos personales, errores sin manejar y suposiciones de negocio. Cada bug lo demuestra corriéndolo; si no puede, lo marca «Sin demostrar».
 - **Devuelve:** una tabla de hallazgos (Bloqueante, Importante o Menor), los puntos que conviene que lea Christian y un veredicto: «Listo para PR» o «Corregir antes».
 
 ### Guardas · hook

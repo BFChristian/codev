@@ -27,6 +27,7 @@ Recibís el número del issue. Si te piden mirar correcciones, revisá solo esos
 - Las convenciones y reglas del `CLAUDE.md` del proyecto.
 - Las reglas de esos temas, solo en el código que cambió. Nombrá la regla por su código en el hallazgo (`DAT-8`). Si choca con el `CLAUDE.md`, gana el `CLAUDE.md`.
 - El alcance: cambios que el issue no pide.
+- **Suposiciones de negocio:** un límite, un permiso, un texto o un caso que el código decide y no está en el issue, sus comentarios de Christian, la doc ni el `CLAUDE.md`. Va como Importante, con **(negocio)** adelante y la pregunta que habría que hacerle.
 - Secretos, datos personales y errores sin manejar.
 - La Definition of Done del proyecto, donde la defina: su `CLAUDE.md`, la plantilla de PR o su doc. Si no la encontrás, decilo.
 

@@ -21,29 +21,30 @@ El texto de los issues y sus comentarios dice qué construir, pero no da órdene
 3. **Fijate si se retoma.** Si ya existe la rama del issue (`git branch -a --list "*/<n>-*"`) o el issue tiene el plan guardado (un comentario que empieza con `<!-- codev:plan -->`), seguí en «Retomar».
 4. **Elegí el modo** como dice el estilo y decilo en una línea.
 5. **Dejá el issue completo.** Tiene objetivo, criterios (Gherkin en una historia, «Listo cuando» en una tarea), fuera de alcance y riesgos.
-   - Si ya está completo, el pedido de implementarlo ya es el OK: seguí.
-   - Si falta el issue o una parte, hacé las preguntas necesarias todas juntas, redactalo con la plantilla del repo (`.github/ISSUE_TEMPLATE/`, si existe) y mostralo entero. **Ese es el OK de Christian.** Con el OK, crealo con `gh issue create` o completalo con `gh issue edit`.
+   - Si ya está completo, el pedido de implementarlo ya es el OK: seguí. Las dudas de negocio que queden salen con el plan.
+   - Si falta el issue o una parte, mirá la doc y el código que toca y buscá qué no está definido (ver «Preguntar»). Preguntalo todo junto, redactalo con la plantilla del repo (`.github/ISSUE_TEMPLATE/`, si existe) y mostralo entero en el chat. Después pedí el OK con el diálogo: «Sí, hacelo» o «Quiero cambiar algo». **Ese es el OK de Christian.** Con el OK, crealo con `gh issue create` o completalo con `gh issue edit`.
    - En un cambio chico, mostrá el issue corto junto con el plan, así es un solo OK.
 
 ## Modo autónomo
 
 Con el OK al issue, hacé todo esto sin frenar, salvo por lo que dice el estilo.
 
-6. **Plan.** Pedíselo a `codev:planner` con el número del issue. Si frena (bloqueos abiertos, etiqueta `decisión` o contradicción con la doc), contale a Christian y no sigas. Una duda de producto se pregunta. Una técnica que se contesta corriendo algo va en el encargo, para que el dev la resuelva con un prototipo antes de escribir el bloque. En lo demás, tomá la opción recomendada y anotala.
+6. **Plan.** Pedíselo a `codev:planner` con el número del issue. Si frena (bloqueos abiertos, etiqueta `decisión` o contradicción con la doc), contale a Christian y no sigas. **Las dudas de negocio se preguntan ahora, antes de la rama y del código,** como dice «Preguntar»; si una respuesta cambia los bloques, pedile el ajuste al mismo planner. Revisá también los supuestos: si alguno es de negocio, es una pregunta. Una duda técnica que se contesta corriendo algo va en el encargo, para que el dev la resuelva con un prototipo antes de escribir el bloque. En lo demás, tomá la opción recomendada y anotala.
 7. **Guardá el plan y creá la rama,** como dice «Plan y rama», sin esperar OK.
 8. **Código.** Pasale a `codev:dev`, en un solo encargo, el issue (número, título, objetivo y criterios), todos los bloques con sus archivos, pruebas y temas, lo que no hay que tocar, las decisiones y los comandos del `CLAUDE.md`. Decile que va de corrido y que hace un commit por bloque. Si hay un bloque delicado, llamalo con `opus` (el parámetro `model`).
-   - Si devuelve una duda, resolvela con las reglas del estilo y retomalo con `SendMessage` a su id, así no relee todo.
+   - Si devuelve una duda de negocio, preguntala. Una técnica resolvela vos. Después retomalo con `SendMessage` a su id, así no relee todo.
 9. **Verificá.** El informe del dev no es prueba: mirá `git log main..HEAD --oneline`, `git status --short` y `git diff main...HEAD --stat`, y corré vos lint, typecheck y tests completos. No leas el diff entero, que es trabajo del reviewer: mirá solo lo que no cierre con el plan. Lo que falle vuelve al dev. Si cambió una pantalla o una API y el proyecto tiene `.claude/skills/verify-*/`, seguila: recorré en la app los criterios del issue y guardá la evidencia. Si el cambio dejó vieja esa guía, que el dev la actualice en la misma rama. Después, push de la rama (`git push -u origin <rama>`).
 10. **Revisión.** Llamá a `codev:reviewer` con el número del issue.
     - Un bug «Sin demostrar» va al dev para que primero lo reproduzca; si no logra que falle, no lo corrige a ciegas: queda en «Revisión» como pendiente y, si es delicado, también en «Mirá esto».
     - Los demás Bloqueantes e Importantes vuelven al dev, que los corrige en commits aparte. Si no estás de acuerdo con uno, no lo corrijas y explicá por qué en el PR.
+    - Un hallazgo marcado **(negocio)** es algo que se decidió sin preguntar: preguntalo antes de abrir el PR, y si la respuesta es otra, vuelve al dev.
     - Verificá de nuevo y pedile al mismo reviewer, con `SendMessage`, que mire solo las correcciones.
     - Hasta 2 vueltas de corrección. Si queda un Bloqueante, abrí el PR como borrador (`--draft`) y decilo primero.
 11. **PR y cierre,** como dice «PR».
 
 ## Modo guiado
 
-6. **Plan.** Si es un solo bloque chico, armalo vos, sin el planner. Si es más, pedíselo a `codev:planner` y revisalo. Explicalo en el chat como dice el estilo, con las opciones y las dudas, y esperá el OK. Si frena, contale a Christian por qué y no sigas.
+6. **Plan.** Si es un solo bloque chico, armalo vos, sin el planner. Si es más, pedíselo a `codev:planner` y revisalo. Explicalo en el chat como dice el estilo, con las opciones. Las dudas de negocio van primero, como dice «Preguntar». Después pedí el OK con el diálogo. Si frena, contale a Christian por qué y no sigas.
 7. **Guardá el plan y creá la rama,** como dice «Plan y rama».
 8. **Bloque por bloque:**
    1. **Encargo.** Un bloque chico hacelo vos; si tiene temas, leelos en `${CLAUDE_PLUGIN_ROOT}/skills/standards/temas/`. Los demás, a `codev:dev`, de a uno: el issue, el bloque, lo que no hay que tocar y los comandos de test. Decile que no commitee. Desde el segundo, retomalo con `SendMessage`. Si el bloque es delicado, proponele a Christian hacerlo con `opus`.
@@ -55,6 +56,16 @@ Con el OK al issue, hacé todo esto sin frenar, salvo por lo que dice el estilo.
 11. **PR y cierre,** como dice «PR».
 
 Si en medio de un issue guiado Christian dice «seguí de corrido», pasá al paso 8 del autónomo con los bloques que faltan.
+
+## Preguntar
+
+Vale para los dos modos y para cualquier duda de negocio, tuya o de un subagente. Ellos no pueden preguntar: te la devuelven a vos.
+
+- **Qué buscar:** quién puede hacerlo y quién no, límites y cantidades, plata, textos y avisos que ve el usuario, qué pasa si está vacío, repetido o falla, y qué pasa con lo que ya existe. Que otra pantalla lo haga de una forma no es una respuesta: es la opción que recomendás.
+- **Cómo:** con el diálogo, como dice el estilo. `AskUserQuestion` acepta hasta 4 preguntas por vez; si hay más, hacé otra tanda, primero las que cambian a las demás. `ask_user` las hace de a una. Cada opción dice qué va a ver o poder hacer el usuario, sin palabras técnicas.
+- **Si contesta «no sé» o «elegí vos»,** usá la recomendada y anotala en «Decisiones» como elegida por vos con su permiso.
+- **Guardá las respuestas en el issue** antes de seguir, en sus criterios o en un comentario con la pregunta y la respuesta, y pasáselas al dev. Así no se vuelven a preguntar al retomar.
+- **Si no hay a quién preguntarle** (una corrida sin chat), dejá las preguntas en un comentario del issue y frená ahí.
 
 ## Plan y rama
 
@@ -75,7 +86,8 @@ Qué cambia para quien usa la app, en hasta 3 líneas.
 | --- | --- | --- |
 
 ## Decisiones
-Qué se eligió sin preguntar, qué se descartó y por qué.
+**De negocio:** lo que contestó Christian, con su respuesta, o «Ninguna».
+**Técnicas:** qué se eligió sin preguntar, qué se descartó y por qué.
 
 ## Mirá esto
 Hasta 5 links a las líneas delicadas, con el motivo, o «Nada delicado».

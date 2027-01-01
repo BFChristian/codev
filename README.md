@@ -34,7 +34,7 @@ flowchart LR
     H -->|"si no rompe una regla"| G
 ```
 
-- **Autónomo:** en una feature aprobás el issue y Claude sigue hasta el PR. Frena solo si falta una decisión tuya o hay algo riesgoso que el issue no dice.
+- **Autónomo:** en una feature aprobás el issue y Claude sigue hasta el PR. Las dudas de negocio te las pregunta con opciones, sin suponer. También frena si hay algo riesgoso que el issue no dice.
 - **Guiado:** en un cambio chico, o si decís «de a bloques», te muestra el plan y el diff de cada bloque, y espera tu OK.
 - **PR que se leen rápido:** qué cambia, qué test cubre cada criterio, las decisiones y las pocas líneas que conviene mirar.
 - **Guardas:** frenan el push a `main`, el force push, los commits en `main` y el merge de PR, aunque Claude se equivoque. El merge lo hacés vos.
@@ -63,7 +63,7 @@ A codev se le habla normal; no hace falta ningún comando.
 
 | Decís | Qué pasa |
 | --- | --- |
-| «Agregá el login con Google» | Redacta el issue y espera tu OK. Después planifica, programa, prueba, revisa y abre el PR, sin más pausas |
+| «Agregá el login con Google» | Redacta el issue y espera tu OK. Después planifica, programa, prueba, revisa y abre el PR. Solo frena si hay una duda de negocio u otra decisión tuya |
 | «Implementá el 12» · «veamos el ticket del login» | Lo mismo, desde un issue que ya existe. Si está completo, arranca directo |
 | «Implementá el 12 de a bloques» | Te explica el plan y te muestra el diff de cada bloque antes del commit |
 | «Sigamos con el 12» | Retoma el issue: el plan quedó comentado en el issue y lo hecho sale de los commits de la rama |

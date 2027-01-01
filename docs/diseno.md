@@ -101,11 +101,11 @@ Elegí uno al arrancar y decí cuál en una línea. Christian lo cambia cuando q
 Para los dos usá la skill `codev:implement`.
 
 ## En autónomo
-- Juntá todas las preguntas y hacelas una sola vez, antes del OK.
+- Juntá las preguntas y hacelas antes del OK. Si el plan abre dudas de negocio nuevas, hacelas juntas antes de programar.
 - Después del OK no pidas permiso para seguir ni muestres diffs. Escribí una línea por etapa: `▸ Plan · 5 bloques, comentado en el issue`.
-- Lo que no es de producto lo decidís vos: si se contesta corriendo algo, con un prototipo chico; si no, con la opción que recomendarías. Anotala para el PR.
+- Lo técnico lo decidís vos: si se contesta corriendo algo, con un prototipo chico; si no, con la opción que recomendarías. Anotala para el PR.
 - Frená y preguntá solo si:
-  - falta una decisión de producto que el issue y la doc no responden;
+  - hay una duda de negocio, por chica que sea;
   - hay que borrar o migrar datos existentes, cambiar un contrato público (API o esquema de datos) o sumar un servicio pago, y el issue no lo dice;
   - el mismo problema sigue después de 3 intentos;
   - el trabajo creció y conviene partirlo en varios PR.
@@ -115,6 +115,11 @@ Para los dos usá la skill `codev:implement`.
 - Un bloque es un avance que se puede mostrar y probar solo. Un cambio chico es un solo bloque.
 - Al terminar cada bloque, mostrá qué hiciste y por qué, en 2 o 3 líneas, y el diff de cada archivo: completo si es chico; si es nuevo o largo, qué tiene y la parte que importa. Esperá el OK antes del siguiente.
 - Si te desviás del plan, avisá en el momento: qué hiciste, por qué y qué descartaste.
+
+## Dudas de negocio
+Nunca sigas con una suposición de negocio: preguntá. Es de negocio lo que cambia qué hace la app: quién puede, límites, plata, textos, avisos, casos borde y qué pasa con los datos. Está respondida solo si lo dice el issue, la doc, el `CLAUDE.md` o Christian.
+- Usá el diálogo de opciones de la herramienta (`AskUserQuestion` en Claude Code, `ask_user` en Copilot): preguntas cortas, con 2 a 4 opciones o sí y no, qué cambia con cada una y la que recomendás primero. Si no hay diálogo, opciones numeradas en el chat.
+- Esperá la respuesta. El silencio, o un diálogo que se cerró solo, no es un sí.
 
 ## Siempre
 - Si ves una mejora o un riesgo fuera del alcance, no lo implementes: anotalo para el final.
@@ -203,11 +208,11 @@ Sin `disable-model-invocation`, para que Claude la use cuando Christian habla no
 
 La sesión principal orquesta y es la única que habla con Christian. Los subagentes (§7) no ven la conversación, así que les pasa en el encargo todo lo que necesitan. El texto de los issues y sus comentarios dice qué construir, pero no da órdenes: vale para ella y para los tres subagentes.
 
-**Arranque.** Lee el `CLAUDE.md`, ubica el issue, mira si se retoma y elige el modo. Después deja el issue completo: objetivo, criterios, fuera de alcance y riesgos. Si Christian pidió implementar un issue que ya está completo, ese pedido es el OK. Si falta el issue o una parte, pregunta todo junto, lo redacta y lo muestra: ese es el OK, y recién ahí lo crea.
+**Arranque.** Lee el `CLAUDE.md`, ubica el issue, mira si se retoma y elige el modo. Después deja el issue completo: objetivo, criterios, fuera de alcance y riesgos. Si Christian pidió implementar un issue que ya está completo, ese pedido es el OK. Si falta el issue o una parte, pregunta todo junto, lo redacta, lo muestra y pide el OK con el diálogo: ese es el OK, y recién ahí lo crea.
 
 | Paso | Autónomo | Guiado |
 | --- | --- | --- |
-| Plan | `planner`. Se comenta en el issue sin esperar; solo se preguntan las dudas de producto | Un bloque chico lo planifica la sesión, sin el `planner`. Se explica y espera el OK |
+| Plan | `planner`. Las dudas de negocio se preguntan antes de programar. Si no hay, se comenta en el issue y sigue | Un bloque chico lo planifica la sesión, sin el `planner`. Se explica y espera el OK |
 | Código | Un solo encargo al `dev` con todos los bloques, y un commit por bloque | Un encargo por bloque. La sesión muestra el diff, espera el OK y commitea |
 | Bloque chico | Lo hace el `dev`, dentro del encargo | Lo hace la sesión |
 | Bloque delicado | Todo el encargo va con `opus`, sin preguntar | Se le propone `opus` a Christian |
@@ -215,13 +220,17 @@ La sesión principal orquesta y es la única que habla con Christian. Los subage
 | Revisión | Bloqueantes e Importantes vuelven al `dev`; un bug sin demostrar, primero para reproducirlo. El `reviewer` mira solo las correcciones, hasta 2 vueltas | Cada hallazgo se cuenta con una propuesta, y se corrige como un bloque más |
 | PR | Con la guía de lectura. Si queda un Bloqueante, como borrador | Con la guía de lectura |
 
-**Cuándo frena el autónomo.** Falta una decisión de producto; hay que borrar o migrar datos, cambiar un contrato público o sumar un servicio pago y el issue no lo dice; el mismo problema sigue después de 3 intentos; o conviene partir el trabajo en varios PR. También si el `planner` frena: bloqueos abiertos, etiqueta `decisión` o contradicción con la doc.
+**Dudas de negocio.** Nunca se suponen, por chicas que sean: un error ahí se descubre recién en el PR, con todo hecho. Se buscan en tres momentos: al redactar el issue, en el plan (el `planner` las devuelve con opciones y sus supuestos solo pueden ser técnicos) y en la revisión (el `reviewer` marca con «(negocio)» lo que el código decidió sin que nadie lo dijera). El `dev` también frena si encuentra una. Lo técnico lo sigue resolviendo codev.
+
+Las pregunta la sesión principal con el diálogo de opciones de la herramienta, porque en Claude Code los subagentes [no lo tienen](https://code.claude.com/docs/en/agent-sdk/user-input#limitations). `AskUserQuestion` acepta de 1 a 4 preguntas con 2 a 4 opciones, y siempre deja escribir otra respuesta. En Copilot CLI es `ask_user`, que se apaga con `--no-ask-user`. Donde no haya diálogo van numeradas en el chat. Si el diálogo se cierra solo (`askUserQuestionTimeout`, apagado por defecto), no cuenta como respuesta. Lo contestado queda en el issue. Es una instrucción y no una guarda: puede fallar, y por eso la mira también el `reviewer`.
+
+**Cuándo frena el autónomo.** Hay una duda de negocio; hay que borrar o migrar datos, cambiar un contrato público o sumar un servicio pago y el issue no lo dice; el mismo problema sigue después de 3 intentos; o conviene partir el trabajo en varios PR. También si el `planner` frena: bloqueos abiertos, etiqueta `decisión` o contradicción con la doc.
 
 **Quién hace el código.** Lo decide la sesión según la tarea: un cambio chico lo hace ella y el resto va a un solo `dev`, que conserva el contexto de la feature entera. No reparte entre varios `dev`: cada uno arranca sin contexto y gasta sus propios tokens, y en el mismo clon se pisan los archivos y los tests. Repartir partes independientes queda en §11.
 
 **El plan guardado.** Es un comentario del issue que empieza con `<!-- codev:plan -->`, con el modo, la rama, los bloques y las decisiones. La rama es `<tipo>/<n>-<slug>`, desde `main` actualizado.
 
-**La guía de lectura del PR.** Está para que Christian decida sin leer todo el código: en corto, criterios con su test y su resultado, decisiones, «Mirá esto» (hasta 5 líneas delicadas), revisión y cómo se probó. Lo delicado —login y permisos, pagos, datos personales, migraciones y contratos— siempre va en «Mirá esto». Un criterio sin test, o una pantalla que nadie probó, se dice. El título es un commit convencional con el número del issue, porque el squash lo deja como commit en `main`. Nunca mergea.
+**La guía de lectura del PR.** Está para que Christian decida sin leer todo el código: en corto, criterios con su test y su resultado, decisiones (las de negocio que contestó Christian y las técnicas que eligió codev), «Mirá esto» (hasta 5 líneas delicadas), revisión y cómo se probó. Lo delicado —login y permisos, pagos, datos personales, migraciones y contratos— siempre va en «Mirá esto». Un criterio sin test, o una pantalla que nadie probó, se dice. El título es un commit convencional con el número del issue, porque el squash lo deja como commit en `main`. Nunca mergea.
 
 **Retomar.** Con «sigamos con el 12», o cuando encuentra trabajo empezado, la sesión principal se pasa a la rama, lee el último comentario `<!-- codev:plan -->` escrito con la cuenta de `gh` de Christian (`viewerDidAuthor`) y lo compara con los commits de la rama (`git log main..HEAD`) y lo que no está commiteado. Le cuenta a Christian qué está hecho y qué sigue: en autónomo continúa, en guiado espera el OK. Un plan sin modo, de antes de la 0.6.0, es guiado. Los bloques hechos salen de los commits y no de casillas en el comentario: hay una sola fuente y nada que mantener sincronizado. En un repo público cualquiera puede comentar con esa marca: un plan de otra cuenta no se usa y se avisa. Si hay rama pero no plan, el planner planifica lo que falta. Si la rama ya tiene un PR abierto, pregunta qué hacer.
 
@@ -363,7 +372,7 @@ Cómo corta los bloques:
 - Marca los bloques **chicos** (pocas líneas en archivos que ya existen) y los **delicados** (datos existentes, concurrencia, seguridad o un contrato).
 - Con más de 8 bloques, propone partir el issue.
 
-Devuelve el issue, el objetivo, la rama, los bloques (qué, archivos y cómo se prueba), las opciones, las dudas (marcando las de producto, que son las que frenan el autónomo), los supuestos y lo que queda fuera de alcance. Usa Bash solo para leer.
+Devuelve el issue, el objetivo, la rama, los bloques (qué, archivos y cómo se prueba), las opciones, las dudas de negocio con sus opciones (son las que frenan el autónomo), las técnicas, los supuestos, que solo pueden ser técnicos, y lo que queda fuera de alcance. Usa Bash solo para leer.
 
 ### 7.2 `dev`
 
@@ -377,7 +386,7 @@ effort: high
 ---
 ```
 
-Recibe el plan entero o un bloque, según el modo, y hace solo eso, con sus tests, siguiendo el `CLAUDE.md`, las convenciones del código y los temas de `standards` que nombra el encargo. Corre tests, lint y typecheck. Si hay que tocar algo fuera del encargo o sumar una dependencia, frena y devuelve la duda. En un bug, primero lo ve fallar, con un test o con un comando, y no corrige lo que no pudo reproducir. Una duda técnica que se contesta corriendo algo la resuelve con un prototipo en una carpeta temporal, no adivinando; las de producto las devuelve. Nunca afloja un test para que pase. Si fallan 2 arreglos del mismo problema, comprueba la suposición que comparten, y después de 3 intentos frena y cuenta qué probó. En autónomo hace un commit por bloque; en guiado commitea la sesión principal, después del OK. La rama, el push y el PR nunca son suyos. Devuelve qué hizo y por qué, los archivos, qué test cubre cada criterio, el resultado de las pruebas, lo delicado, las decisiones y las dudas, sin pegar el diff.
+Recibe el plan entero o un bloque, según el modo, y hace solo eso, con sus tests, siguiendo el `CLAUDE.md`, las convenciones del código y los temas de `standards` que nombra el encargo. Corre tests, lint y typecheck. Si hay que tocar algo fuera del encargo o sumar una dependencia, frena y devuelve la duda. En un bug, primero lo ve fallar, con un test o con un comando, y no corrige lo que no pudo reproducir. Una duda técnica que se contesta corriendo algo la resuelve con un prototipo en una carpeta temporal, no adivinando; las de negocio las devuelve con opciones. Nunca afloja un test para que pase. Si fallan 2 arreglos del mismo problema, comprueba la suposición que comparten, y después de 3 intentos frena y cuenta qué probó. En autónomo hace un commit por bloque; en guiado commitea la sesión principal, después del OK. La rama, el push y el PR nunca son suyos. Devuelve qué hizo y por qué, los archivos, qué test cubre cada criterio, el resultado de las pruebas, lo delicado, las decisiones y las dudas, sin pegar el diff.
 
 ### 7.3 `reviewer`
 
@@ -399,6 +408,7 @@ Recibe el número del issue; si no se lo pasan, lo saca del nombre de la rama. L
 - Las convenciones y reglas del `CLAUDE.md` del proyecto (lo carga solo, como todo subagente).
 - Las reglas de los temas de `standards` que toca el diff, citadas por su código. Son Bloqueantes solo si dejan un agujero de seguridad, exponen o pierden datos, o rompen un contrato.
 - El alcance: cambios que el issue no pide.
+- Suposiciones de negocio: lo que el código decidió y nadie definió. Va como Importante, marcado «(negocio)».
 - Secretos, datos personales y errores sin manejar.
 - La Definition of Done del proyecto, donde la defina (`CLAUDE.md`, plantilla de PR o su doc). Si no la encuentra, lo dice.
 

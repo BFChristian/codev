@@ -9,7 +9,7 @@ Idea: `$ARGUMENTS`. Si está vacío, la idea es lo que Christian acaba de contar
 
 Esta skill no escribe código ni edita archivos. Como mucho, termina en un issue creado con su OK. Si Christian ya sabe lo que quiere, usá `codev:implement`.
 
-1. **Entendé la idea.** Si falta algo clave, hacé hasta 3 preguntas y esperá las respuestas.
+1. **Entendé la idea.** Si falta algo clave, hacé hasta 3 preguntas, con el diálogo de opciones cuando se pueda, y esperá las respuestas.
 2. **Mirá el repo y la doc del proyecto relacionada, sin leer todo:** el `CLAUDE.md`, las secciones de la doc que toca la idea y el código que cambiaría.
 3. **Mostrá 2 o 3 enfoques en una tabla:**
 
