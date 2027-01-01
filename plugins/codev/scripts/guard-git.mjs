@@ -52,7 +52,7 @@ const EVAL = new Set(['eval', 'iex', 'invoke-expression']);
 const CD = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl']);
 
 // Subagentes de codev (agent_type del hook): con git y gh leen, y el dev además commitea.
-const READ_ONLY_AGENTS = new Set(['codev:planner', 'codev:reviewer']);
+const READ_ONLY_AGENTS = new Set(['codev:planner', 'codev:reviewer', 'codev:tester']);
 const AGENTS = new Set([...READ_ONLY_AGENTS, 'codev:dev']);
 const DEV_GIT = new Set(['add', 'commit', 'mv', 'rm']);
 const READ_GIT = new Set([

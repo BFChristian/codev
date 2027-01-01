@@ -331,12 +331,12 @@ describe('§4 · permisos por subagente', () => {
   const DEV = ['git add src/a.ts', 'git commit -m "feat(web): x (#12)"', 'git add a && git commit -m x', 'git mv a b', 'git rm a'];
   const status = (command, agent) => run(command, onFeature, 'Bash', agent).status;
 
-  test('los tres leen', () => {
-    for (const agent of ['codev:planner', 'codev:dev', 'codev:reviewer']) for (const command of READS) assert.equal(status(command, agent), 0, `${agent}: ${command}`);
+  test('todos leen', () => {
+    for (const agent of ['codev:planner', 'codev:dev', 'codev:reviewer', 'codev:tester']) for (const command of READS) assert.equal(status(command, agent), 0, `${agent}: ${command}`);
   });
 
   test('ninguno cambia la rama, el remoto ni GitHub', () => {
-    for (const agent of ['codev:dev', 'codev:reviewer']) for (const command of [...BRANCH_OR_REMOTE, ...GH_WRITES]) assert.equal(status(command, agent), 2, `${agent}: ${command}`);
+    for (const agent of ['codev:dev', 'codev:reviewer', 'codev:tester']) for (const command of [...BRANCH_OR_REMOTE, ...GH_WRITES]) assert.equal(status(command, agent), 2, `${agent}: ${command}`);
   });
 
   test('solo el dev commitea, y sin reescribir', () => {
@@ -344,6 +344,7 @@ describe('§4 · permisos por subagente', () => {
       assert.equal(status(command, 'codev:dev'), 0, command);
       assert.equal(status(command, 'codev:planner'), 2, command);
       assert.equal(status(command, 'codev:reviewer'), 2, command);
+      assert.equal(status(command, 'codev:tester'), 2, command);
     }
     assert.equal(status('git commit --amend --no-edit', 'codev:dev'), 2);
     assert.equal(run('git commit -m x', makeRepo(), 'Bash', 'codev:dev').status, 2, 'dev en main');

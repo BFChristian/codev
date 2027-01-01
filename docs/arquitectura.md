@@ -14,22 +14,26 @@ flowchart TB
         PR["propose"]
         NP["new-project"]
         SD["standards"]
+        BD["bdd"]
         PS["create-verification-skill · blast-radius<br/>correct · teach"]
     end
-    PL["planner<br/>Opus · solo lectura"]
-    DV["dev<br/>Sonnet · edita y commitea"]
-    RV["reviewer<br/>Opus · no edita el repo"]
+    PL["planner<br/>solo lectura"]
+    DV["dev<br/>edita y commitea"]
+    TS["tester<br/>usa la app"]
+    RV["reviewer<br/>no edita el repo"]
     HK{{"Guardas"}}
     GH[("GitHub")]
 
     C <-->|"chat"| SP
     IM -->|"pide el plan"| PL
     IM -->|"encarga el plan o un bloque"| DV
+    IM -->|"si cambió una pantalla o una API"| TS
     IM -->|"pide la revisión"| RV
     IM -.->|"si no hay issue"| PR
     SP -->|"Bash o PowerShell"| HK
     PL -->|"Bash"| HK
     DV -->|"Bash"| HK
+    TS -->|"Bash"| HK
     RV -->|"Bash"| HK
     HK -->|"git y gh que pasan"| GH
 ```
@@ -47,13 +51,13 @@ Lo que está siempre en el contexto se paga en cada turno. Por eso las descripci
 | Pieza | Siempre en el contexto | A pedido |
 | --- | --- | --- |
 | Estilo `codev` | Su texto entero, en el prompt de sistema | — |
-| `implement` · `propose` · `standards` · `create-verification-skill` · `blast-radius` · `correct` · `teach` | Nombre, descripción y `when_to_use`, en el listado de skills | El `SKILL.md` entero, cuando se usan. Queda en la conversación |
+| `implement` · `propose` · `standards` · `bdd` · `create-verification-skill` · `blast-radius` · `correct` · `teach` | Nombre, descripción y `when_to_use`, en el listado de skills | El `SKILL.md` entero, cuando se usan. Queda en la conversación |
 | Temas de `standards` | Nada | Solo los que toca el bloque, en el contexto del subagente que los lee |
 | `new-project` | Nada: tiene `disable-model-invocation` | El `SKILL.md`, cuando escribís `/codev:new-project` |
-| `planner` · `dev` · `reviewer` | Nombre y descripción, en el listado de subagentes | Sus instrucciones, en el contexto propio de cada subagente, no en el de la sesión |
+| `planner` · `dev` · `tester` · `reviewer` | Nombre y descripción, en el listado de subagentes | Sus instrucciones, en el contexto propio de cada subagente, no en el de la sesión |
 | Guardas | Nada: corren fuera del modelo | El mensaje, solo si frenan un comando |
 
-Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del proyecto, recibe el encargo y gasta sus propios tokens. Por eso son tres y no uno por tarea.
+Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del proyecto, recibe el encargo y gasta sus propios tokens. Por eso son cuatro y no uno por tarea, y el `tester` corre solo cuando hace falta.
 
 ## Piezas
 
@@ -69,7 +73,7 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 - **Archivo:** `plugins/codev/skills/implement/SKILL.md` ([diseño §5](diseno.md#5-skill-implement)).
 - **Cuándo:** «agregá…», «implementá el 12», «veamos el ticket del login», «sigamos con el 12» o `/codev:implement <n>`.
 - **Recibe:** un número, una descripción o nada (lo que Christian acaba de pedir).
-- **Hace:** ubica o redacta el issue, elige el modo, pide el plan al `planner`, lo guarda en el issue y crea la rama. En autónomo le pasa todo el plan al `dev`; en guiado, de a un bloque, con el OK de Christian. Después corre los tests completos, pide la revisión al `reviewer`, hace corregir lo que encontró y abre el PR.
+- **Hace:** ubica o redacta el issue, elige el modo, pide el plan al `planner`, lo guarda en el issue y crea la rama. En autónomo le pasa todo el plan al `dev`; en guiado, de a un bloque, con el OK de Christian. Después corre los tests completos, hace usar la app al `tester` si cambió una pantalla o una API, pide la revisión al `reviewer`, hace corregir lo que encontró y abre el PR.
 - **Devuelve:** una rama con un commit por bloque, el PR con `Closes #<n>` y la guía de lectura, y el informe.
 - **Modelo y herramientas:** los de la sesión.
 
@@ -101,15 +105,21 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 
 | Skill | Qué hace | Qué deja |
 | --- | --- | --- |
-| `create-verification-skill` | Averigua cómo arrancar y usar la app, y lo prueba | `.claude/skills/verify-<app>/` en el proyecto, en un PR. Después la usa `implement` |
+| `create-verification-skill` | Averigua cómo arrancar y usar la app, y lo prueba | `.claude/skills/verify-<app>/` en el proyecto, en un PR. Después la usa el `tester` |
 | `blast-radius` | Comprueba de qué depende que un cambio sea seguro | Un informe en el chat, sin tocar el repo |
 | `correct` | Convierte un error repetido en estructura, un tipo, un lint o un test | Un PR, después de un OK |
 | `teach` | Explica algo que ya existe | La explicación en el chat, sin tocar el repo |
 
+### `bdd` · skill
+
+- **Archivo:** `plugins/codev/skills/bdd/SKILL.md` ([diseño §6.3](diseno.md#63-skill-bdd)).
+- **Cuándo:** si el issue trae Gherkin. La leen el `planner`, para repartir los escenarios entre los bloques, y el `dev`, para pasarlos a tests. También a pedido.
+- **Hace:** escribir escenarios claros, verlos fallar antes del código y no cambiar lo aprobado. La herramienta la pone el proyecto.
+
 ### `planner` · subagente
 
 - **Archivo:** `plugins/codev/agents/planner.md` ([diseño §7.1](diseno.md#71-planner)).
-- **Modelo:** Opus, esfuerzo alto.
+- **Modelo:** lo elige la sesión en cada llamada ([diseño §7.5](diseno.md#75-modelos)). Esfuerzo alto.
 - **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa solo para leer.
 - **Recibe:** el número del issue y, si se retoma o hay que ajustar, lo que ya está hecho o el pedido de cambio.
 - **Hace:** lee el `CLAUDE.md`, el issue con sus comentarios y bloqueos, la doc que nombra y el código justo. Frena si hay bloqueos abiertos, la etiqueta `decisión` o una contradicción con la doc.
@@ -118,16 +128,26 @@ Los subagentes arrancan sin la conversación: cada uno lee el `CLAUDE.md` del pr
 ### `dev` · subagente
 
 - **Archivo:** `plugins/codev/agents/dev.md` ([diseño §7.2](diseno.md#72-dev)).
-- **Modelo:** Sonnet, esfuerzo alto. Opus si hay un bloque delicado; en guiado, si Christian dice que sí.
+- **Modelo:** lo elige la sesión: uno más barato si el plan está claro, uno de los más capaces si hay algo delicado. Esfuerzo alto.
 - **Herramientas:** `Read`, `Glob`, `Grep`, `Edit`, `Write` y `Bash`. De git, la guarda le deja leer y commitear.
 - **Recibe:** el issue, todos los bloques o uno, lo que no hay que tocar y los comandos de test. Para los bloques siguientes o las correcciones, la sesión principal lo retoma con `SendMessage`, así no relee todo.
 - **Hace:** solo lo del encargo, con sus tests. Corre tests, lint y typecheck, y en autónomo hace un commit por bloque. Un bug lo ve fallar antes de corregirlo, y una duda técnica la resuelve con un prototipo temporal. Si tiene que tocar algo fuera del encargo o sumar una dependencia, frena y pregunta.
 - **Devuelve:** qué hizo y por qué, los archivos, el resultado de las pruebas, las decisiones y las dudas, sin el diff: el diff lo lee la sesión principal del repo.
 
+### `tester` · subagente
+
+- **Archivo:** `plugins/codev/agents/tester.md` ([diseño §7.4](diseno.md#74-tester)).
+- **Cuándo:** si cambió una pantalla o una API, antes del `reviewer`.
+- **Modelo:** lo elige la sesión. Esfuerzo alto.
+- **Herramientas:** `Read`, `Glob`, `Grep`, `Bash`, `Skill` y el MCP de Playwright, si está conectado.
+- **Recibe:** el número del issue, qué cambió y cómo levantar la app.
+- **Hace:** sigue la guía `verify-*` del proyecto, recorre cada criterio como un usuario y prueba los casos raros alrededor del cambio. No lee el diff ni edita el repo.
+- **Devuelve:** cada criterio con «Anda», «Falla» o «Sin probar» y su evidencia, los problemas con sus pasos y un veredicto.
+
 ### `reviewer` · subagente
 
 - **Archivo:** `plugins/codev/agents/reviewer.md` ([diseño §7.3](diseno.md#73-reviewer)).
-- **Modelo:** Opus, esfuerzo alto. Con otro modelo que el `dev`, no comparte sus puntos ciegos.
+- **Modelo:** lo elige la sesión, si se puede otro que el del `dev`, para no compartir sus puntos ciegos. Esfuerzo alto.
 - **Herramientas:** `Read`, `Glob`, `Grep` y `Bash`, que usa para leer y para correr tests o scripts temporales fuera del repo.
 - **Recibe:** el número del issue, o lo saca del nombre de la rama.
 - **Hace:** compara lo commiteado y lo que no contra el issue, el plan, el `CLAUDE.md` y la Definition of Done. Busca bugs, tests aflojados, alcance de más, secretos, datos personales, errores sin manejar y suposiciones de negocio. Cada bug lo demuestra corriéndolo; si no puede, lo marca «Sin demostrar».
@@ -222,7 +242,7 @@ Cómo instalarlo y actualizarlo está en el [README](../README.md#instalar). La 
 | --- | --- |
 | `tests/guard-git.test.mjs` | Cada fila de la tabla de las guardas, más los casos borde: flags juntos, `cd` y `git -C`, cambio de rama en la cadena, comillas, heredocs, comandos envueltos, `gh` por ruta, permisos de cada subagente y qué pasa si falla la guarda |
 | `tests/new-project.test.mjs` | Que estén todas las plantillas, que no quede nada de Inqüleados, que cada marcador esté en la tabla del `SKILL.md` y que el hook `pre-push` sea ejecutable |
-| `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, modelos y esfuerzo, herramientas de cada subagente, y la licencia y las conexiones de las skills adaptadas de pstack |
+| `tests/agents-and-skills.test.mjs` | Nombres de las piezas, que toda mención `codev:<pieza>` exista, que ninguno fije su modelo, esfuerzo, herramientas de cada subagente, y la licencia y las conexiones de las skills adaptadas de pstack |
 | `tests/standards.test.mjs` | Que cada tema esté en la tabla de la skill, con fecha, fuentes y hasta 15 reglas, y que toda regla citada exista |
 | `tests/docs.test.mjs` | Que cada link relativo del README, el `CLAUDE.md` y `docs/` apunte a un archivo y un ancla que existen, y que no queden marcadores como `<n>` fuera de código, que GitHub no muestra |
 

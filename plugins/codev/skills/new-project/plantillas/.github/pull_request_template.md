@@ -6,9 +6,9 @@ Closes #
 
 ## Criterios
 
-| Criterio | Test | Resultado |
-| --- | --- | --- |
-| | `{{carpeta_features}}/…` | |
+| Criterio | Test | Resultado | En la app |
+| --- | --- | --- | --- |
+| | `{{carpeta_features}}/…` | | |
 
 ## Decisiones
 

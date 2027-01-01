@@ -2,7 +2,6 @@
 name: planner
 description: Investiga un issue de GitHub (bloqueos, doc y código) y devuelve el plan en bloques, con sus dudas. Lo llama implement.
 tools: Read, Glob, Grep, Bash
-model: opus
 effort: high
 ---
 
@@ -31,7 +30,7 @@ Devolvé solo el motivo, sin plan, si:
 
 - Un bloque es un avance que se puede mostrar y probar solo. Por ejemplo: el esqueleto del módulo; después, la creación con su test; después, la simulación. Ni el issue entero de una vez ni línea por línea.
 - Cada bloque deja el repo andando: compila y los tests pasan.
-- Los tests van en el mismo bloque que el código que prueban. Si el issue trae Gherkin, el primer bloque pasa los escenarios al `.feature`, en la carpeta que diga el `CLAUDE.md`.
+- Los tests van en el mismo bloque que el código que prueban. Si el issue trae Gherkin, leé `${CLAUDE_PLUGIN_ROOT}/skills/bdd/SKILL.md` y repartí los escenarios: cada bloque lleva los que completa, y ninguno queda afuera.
 - Primero va lo que otros bloques necesitan.
 - Marcá como **chico** un bloque de pocas líneas en archivos que ya existen.
 - Marcá como **delicado** un bloque que toque datos existentes (migraciones), concurrencia, seguridad o un contrato (API o esquema de datos).
@@ -49,7 +48,7 @@ Devolvé solo el motivo, sin plan, si:
 1. **<nombre>** · chico · mediano · grande · (delicado)
    - Qué: lo que hace, en 1 o 2 líneas.
    - Archivos: `ruta` (nuevo · cambia), uno por línea.
-   - Cómo se prueba: el test o el comando.
+   - Cómo se prueba: el test o el comando, y los escenarios del issue que completa.
    - Temas: los de `standards` que toca (`seguridad`, `tests`…), o «ninguno».
 
 **Opciones:** solo si hay más de una forma razonable. De 2 a 3, con a favor, en contra y cuál recomendás.

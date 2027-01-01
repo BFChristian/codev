@@ -43,8 +43,9 @@ const toolsOf = (name) => agents[name].meta.tools.split(',').map((tool) => tool.
 
 describe('§2 · nombres', () => {
   test('están las piezas de §2', () => {
-    assert.deepEqual(Object.keys(agents).sort(), ['dev', 'planner', 'reviewer']);
+    assert.deepEqual(Object.keys(agents).sort(), ['dev', 'planner', 'reviewer', 'tester']);
     assert.deepEqual(Object.keys(skills).sort(), [
+      'bdd',
       'blast-radius',
       'correct',
       'create-verification-skill',
@@ -88,8 +89,8 @@ describe('§5 · skill implement', () => {
     assert.ok(meta.when_to_use, 'le falta when_to_use');
   });
 
-  test('orquesta a los tres subagentes', () => {
-    for (const agent of ['codev:planner', 'codev:dev', 'codev:reviewer']) assert.ok(text.includes(agent), `no llama a ${agent}`);
+  test('orquesta a los cuatro subagentes', () => {
+    for (const agent of ['codev:planner', 'codev:dev', 'codev:tester', 'codev:reviewer']) assert.ok(text.includes(agent), `no llama a ${agent}`);
   });
 
   test('guarda el plan con la marca que usan retomar y el reviewer', () => {
@@ -126,15 +127,17 @@ describe('§3 · modos', () => {
 });
 
 describe('§7 · subagentes', () => {
-  test('modelos y esfuerzo de §7.4', () => {
-    assert.equal(agents.planner.meta.model, 'opus');
-    assert.equal(agents.dev.meta.model, 'sonnet');
-    assert.equal(agents.reviewer.meta.model, 'opus');
+  test('ninguno fija el modelo: lo elige la sesión (§7.5)', () => {
+    for (const name of Object.keys(agents)) assert.equal(agents[name].meta.model, undefined, name);
+    assert.match(skills.implement.text, /^## Qué modelo usa cada uno$/m);
+  });
+
+  test('esfuerzo de §7.5', () => {
     for (const name of Object.keys(agents)) assert.equal(agents[name].meta.effort, 'high', `${name} no tiene effort: high`);
   });
 
-  test('planner y reviewer son de solo lectura', () => {
-    for (const name of ['planner', 'reviewer']) {
+  test('planner, reviewer y tester no editan', () => {
+    for (const name of ['planner', 'reviewer', 'tester']) {
       for (const tool of ['Edit', 'Write', 'NotebookEdit']) assert.ok(!toolsOf(name).includes(tool), `${name} tiene ${tool}`);
     }
   });
@@ -182,9 +185,9 @@ describe('§6.2 · skills adaptadas de pstack', () => {
     assert.ok(agents.reviewer.text.includes('${CLAUDE_PLUGIN_ROOT}/skills/blast-radius/SKILL.md'));
   });
 
-  test('implement usa la guía que arma create-verification-skill', () => {
+  test('el tester usa la guía que arma create-verification-skill', () => {
     assert.ok(skills['create-verification-skill'].text.includes('.claude/skills/verify-<app>/'));
-    assert.ok(skills.implement.text.includes('.claude/skills/verify-*/'));
+    assert.ok(agents.tester.text.includes('.claude/skills/verify-*/'));
   });
 });
 
@@ -199,8 +202,22 @@ describe('§5 · dudas de negocio', () => {
 
   test('ningún subagente las decide: se las devuelve a la sesión', () => {
     assert.match(agents.planner.text, /\*\*Supuestos:\*\* solo técnicos/);
-    for (const name of ['dev', 'reviewer']) assert.ok(agents[name].text.includes('**(negocio)**'), name);
+    for (const name of ['dev', 'reviewer', 'tester']) assert.ok(agents[name].text.includes('**(negocio)**'), name);
     assert.ok(skills.implement.text.includes('**(negocio)**'));
     for (const name of Object.keys(agents)) assert.ok(!toolsOf(name).includes('AskUserQuestion'), name);
+  });
+});
+
+describe('§6.3 y §7.4 · BDD y tester', () => {
+  test('planner y dev leen la skill bdd', () => {
+    for (const name of ['planner', 'dev']) assert.ok(agents[name].text.includes('${CLAUDE_PLUGIN_ROOT}/skills/bdd/SKILL.md'), name);
+  });
+
+  test('un escenario aprobado no se cambia', () => {
+    assert.match(skills.bdd.text, /nadie los cambia para que un test pase/);
+  });
+
+  test('el tester no da por bueno lo que no vio', () => {
+    assert.match(agents.tester.text, /«Sin probar»/);
   });
 });

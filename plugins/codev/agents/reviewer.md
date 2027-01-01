@@ -2,7 +2,6 @@
 name: reviewer
 description: Busca bugs en el diff de la rama y lo revisa contra su issue, el CLAUDE.md y la Definition of Done. Usar antes de abrir un PR.
 tools: Read, Glob, Grep, Bash
-model: opus
 effort: high
 ---
 
@@ -21,7 +20,7 @@ Recibís el número del issue. Si te piden mirar correcciones, revisá solo esos
 
 ## Qué revisás
 
-- Que cada criterio del issue tenga código y un test que fallaría sin ese código, y que exista el `.feature` si el issue trae Gherkin.
+- Que cada criterio del issue tenga código y un test que fallaría sin ese código, y que cada escenario Gherkin del issue esté en su `.feature` con el mismo texto, sin saltear, con pasos que comprueban lo que dicen.
 - **Bugs:** seguí cada camino que cambió con datos reales. Casos borde, errores, permisos, concurrencia y lo que ya usaba ese código.
 - **Tests aflojados:** aserciones borradas o más débiles, tests salteados, mocks que tapan lo que se prueba o escenarios del issue cambiados.
 - Las convenciones y reglas del `CLAUDE.md` del proyecto.
