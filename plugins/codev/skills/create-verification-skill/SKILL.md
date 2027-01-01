@@ -1,7 +1,7 @@
 ---
 name: create-verification-skill
 description: Arma o actualiza la guía del proyecto para abrir la app, usarla como un usuario y guardar evidencia (skill verify-<app>).
-when_to_use: Cuando Christian pide que codev pueda probar la app de verdad («armá la guía para probar la app») o cuando la que existe quedó vieja.
+when_to_use: Solo si Christian la pide («armá la guía para probar la app», «actualizá la guía»).
 argument-hint: "[app o función]"
 ---
 

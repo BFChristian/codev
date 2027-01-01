@@ -11,7 +11,7 @@ Recibís el número del issue. Puede venir también un pedido de ajuste sobre un
 
 ## Qué leés
 
-1. El `CLAUDE.md` del proyecto, que ya tenés cargado: los comandos de lint, typecheck y tests, la carpeta de los `.feature`, las áreas de commit y la Definition of Done.
+1. El `CLAUDE.md` del proyecto, que ya tenés cargado: los comandos de lint, typecheck y tests, las áreas de commit y la Definition of Done.
 2. El issue con sus etiquetas y comentarios: `gh issue view <n> --json number,title,state,labels,body,comments`. No uses `--comments`: fuera de una terminal muestra solo los comentarios.
 3. Sus bloqueos: `gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by --jq '.[] | [.number, .state, .title] | @tsv'`. Solo cuentan los que están en `open`.
 4. La doc que enlaza: solo las secciones que nombra. Si es un archivo de este repo, leé la copia local. Si vive afuera (Drive, Notion) y no la podés leer, ponelo en las dudas: la lee la sesión principal.
@@ -30,7 +30,7 @@ Devolvé solo el motivo, sin plan, si:
 
 - Un bloque es un avance que se puede mostrar y probar solo. Por ejemplo: el esqueleto del módulo; después, la creación con su test; después, la simulación. Ni el issue entero de una vez ni línea por línea.
 - Cada bloque deja el repo andando: compila y los tests pasan.
-- Los tests van en el mismo bloque que el código que prueban. Si el issue trae Gherkin, leé `${CLAUDE_PLUGIN_ROOT}/skills/bdd/SKILL.md` y repartí los escenarios: cada bloque lleva los que completa, y ninguno queda afuera.
+- Los tests van en el mismo bloque que el código que prueban. Si el issue trae Gherkin, leé `${CLAUDE_PLUGIN_ROOT}/skills/bdd/SKILL.md` y repartí los escenarios: cada bloque lleva los que completa con tests unitarios, y los que no se pueden probar así quedan marcados «Punta a punta».
 - Primero va lo que otros bloques necesitan.
 - Marcá como **chico** un bloque de pocas líneas en archivos que ya existen.
 - Marcá como **delicado** un bloque que toque datos existentes (migraciones), concurrencia, seguridad o un contrato (API o esquema de datos).
@@ -48,12 +48,13 @@ Devolvé solo el motivo, sin plan, si:
 1. **<nombre>** · chico · mediano · grande · (delicado)
    - Qué: lo que hace, en 1 o 2 líneas.
    - Archivos: `ruta` (nuevo · cambia), uno por línea.
-   - Cómo se prueba: el test o el comando, y los escenarios del issue que completa.
+   - Cómo se prueba: el test unitario o el comando, y los escenarios del issue que completa.
    - Temas: los de `standards` que toca (`seguridad`, `tests`…), o «ninguno».
 
 **Opciones:** solo si hay más de una forma razonable. De 2 a 3, con a favor, en contra y cuál recomendás.
 **Dudas de negocio:** todas, por chicas que sean, o «Ninguna». Cada una con 2 a 4 opciones, qué cambia para el usuario con cada una, cuál recomendás y qué bloques toca.
 **Dudas técnicas:** cada una con lo que elegirías, o «Ninguna».
+**Punta a punta:** los escenarios que quedan para probar en el otro repo, o «Ninguno».
 **Supuestos:** solo técnicos.
 **Fuera de alcance.**
 ```

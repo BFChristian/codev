@@ -63,7 +63,7 @@ Los tipos se definen en la cuenta (Settings → Planning → Issue types) y vale
 
 ### Definition of Done
 
-- [ ] Criterios cumplidos y cubiertos por tests.
+- [ ] Criterios cumplidos y cubiertos por tests unitarios, o listados en «Para probar afuera».
 - [ ] Lint, typecheck y tests en verde, en local y en CI.
 - [ ] Si cambió una decisión: la doc actualizada o un ADR nuevo.
 - [ ] PR mergeado con squash y rama borrada.
@@ -85,7 +85,8 @@ PR:      título = commit convencional  feat(web): alta de usuario (#12)
 
 ## Tests y criterios de aceptación
 
-- Los escenarios Gherkin de cada historia pasan a `{{carpeta_features}}/<n>-<slug>.feature`, para que cada test apunte a su historia.
+- Los escenarios Gherkin de cada historia se cubren con tests unitarios, con el nombre del escenario en el test.
+- Lo que solo se ve de punta a punta se prueba en otro repo: el PR lo lista en «Para probar afuera».
 - Las herramientas de test dependen del stack y están en el [`CLAUDE.md`](../CLAUDE.md).
 
 ## Decisiones

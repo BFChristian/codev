@@ -12,7 +12,7 @@ Revisado: 2026-12-27
 - **TES-6 · Permisos.** Lo que tiene dueño o rol lleva un test de quien no puede.
 - **TES-7 · Pocos mocks.** Se simula lo de afuera (red, reloj, pagos), no el código propio ni lo que se está probando.
 - **TES-8 · Independientes y repetibles.** Sin depender del orden, la hora, la red ni datos de otro test. Uno intermitente se arregla, no se reintenta.
-- **TES-9 · El nivel más barato que alcanza.** Lógica en unitarios, consultas y contratos en integración, y pocos de punta a punta para los flujos que no pueden fallar.
+- **TES-9 · El nivel más barato que alcanza.** Lógica en unitarios. Consultas y contratos en integración, si el proyecto ya los usa. Los de punta a punta van en su propio repo, para los flujos que no pueden fallar.
 - **TES-10 · Se leen solos.** El nombre dice la regla y el resultado esperado, y los datos muestran solo lo que importa.
 
 ## Fuentes

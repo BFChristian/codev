@@ -7,7 +7,7 @@ Cómo se trabaja con codev en un proyecto, paso a paso. Para instalarlo, mirá e
 - **codev activado en el repo.** En una sesión nueva, `/output-style` tiene que mostrar `codev:codev`. Si no, mirá «[Instalar](../README.md#instalar)».
 - **`gh` con sesión iniciada** (`gh auth status`): codev lee y comenta issues, crea ramas y abre PR con `gh`.
 - **Un `CLAUDE.md` en el proyecto,** con los comandos de lint, typecheck y tests, y las áreas de commit. `/codev:new-project` lo deja armado.
-- **Opus en la sesión principal,** que es la que orquesta y decide cuándo frenar. El modelo de cada subagente lo elige ella.
+- **Sonnet en la sesión principal** (`/model sonnet`). Alcanza para orquestar y gasta menos del límite del plan. Para lo delicado y la revisión, ella llama a un subagente con un modelo más capaz.
 
 ## Qué decir según lo que quieras
 
@@ -36,8 +36,8 @@ flowchart TD
 | Retomar | «Sigamos con el 12» | Te cuenta en qué quedó y sigue con lo que falta, en el modo del plan |
 | Revisar una rama | «Revisá la rama con codev:reviewer» | Una tabla de hallazgos y un veredicto, sin tocar archivos |
 | Revisar contra las buenas prácticas | «Revisá esto contra las buenas prácticas» · `/codev:standards seguridad` | Una tabla con lo que no se cumple, con la regla y la sugerencia |
-| Que codev pueda usar tu app | «Armá la guía para probar la app» | Una guía en el repo, probada una vez. Desde ahí, codev usa la app cuando cambia una pantalla o una API |
-| Pasar escenarios a tests | «Pasá los escenarios del 12 a tests» | Los mismos escenarios del issue, corriendo. En una feature lo hace solo |
+| Que codev pueda usar tu app | «Armá la guía para probar la app» | Una guía en el repo, probada una vez, para cuando quieras pedirle que la use |
+| Cubrir escenarios con tests | «Cubrí los escenarios del 12 con tests» | Un test unitario por escenario, y la lista de lo que queda para punta a punta. En una feature lo hace solo |
 | Saber qué puede romper un cambio | «¿Qué puede romper el PR 18?» | De qué depende que sea seguro, con la prueba, y los riesgos |
 | Que un error no vuelva | «Siempre pasa lo mismo con las fechas» | Los casos, el arreglo que propone y, con tu OK, un PR |
 | Entender algo que ya existe | «Explicame cómo anda el login» | La explicación por partes, sin tocar nada |
@@ -64,7 +64,6 @@ sequenceDiagram
     participant S as Sesión principal
     participant PL as planner
     participant D as dev
-    participant T as tester
     participant R as reviewer
     participant GH as GitHub
 
@@ -82,10 +81,6 @@ sequenceDiagram
     S->>D: todos los bloques
     D-->>S: un commit por bloque y las pruebas
     S->>S: lint, typecheck y tests completos
-    opt Cambió una pantalla o una API
-        S->>T: número del issue
-        T-->>S: qué anda, qué falla y capturas
-    end
     S->>R: número del issue
     R-->>S: hallazgos y veredicto
     opt Hay algo que corregir, hasta 2 vueltas
@@ -100,10 +95,9 @@ sequenceDiagram
 
 1. **El issue.** Objetivo, criterios, qué queda afuera y riesgos. Es lo único que aprobás, salvo que aparezca una duda de negocio, así que leelo con ganas: un malentendido acá sale barato. Si el issue ya existe y está completo, «implementá el 12» es el OK y arranca directo.
 2. **El plan.** Lo arma el `planner` y queda comentado en el issue, por si querés mirarlo o retomarlo.
-3. **El código.** Un solo `dev` hace la feature entera, con sus tests. Los escenarios del issue pasan a tests que primero fallan y después pasan.
-4. **La prueba en la app.** Si cambió una pantalla o una API, el `tester` la usa como una persona y guarda capturas.
-5. **La revisión.** El `reviewer` busca bugs, criterios sin cumplir y tests aflojados, y cada bug lo demuestra corriéndolo. Lo importante se corrige y se vuelve a mirar.
-6. **El PR,** con la guía de lectura. El merge es tuyo.
+3. **El código.** Un solo `dev` hace la feature entera, con sus tests. Los escenarios del issue se cubren con tests unitarios, que primero fallan y después pasan.
+4. **La revisión.** El `reviewer` busca bugs, criterios sin cumplir y tests aflojados, y cada bug lo demuestra corriéndolo. Lo importante se corrige y se vuelve a mirar.
+5. **El PR,** con la guía de lectura. El merge es tuyo.
 
 ### Las dudas de negocio
 
@@ -134,11 +128,12 @@ Con esto alcanza para decidir, sin leer todo el código:
 | Sección | Qué tiene |
 | --- | --- |
 | En corto | Qué cambia para quien usa la app |
-| Criterios | Cada criterio, el test que lo cubre, su resultado y si anduvo en la app |
+| Criterios | Cada criterio, el test que lo cubre, y su resultado |
 | Decisiones | Lo de negocio que contestaste, y lo técnico que eligió codev, con el porqué |
 | Mirá esto | Hasta 5 links a las líneas delicadas |
-| Revisión | Qué encontraron el `tester` y el `reviewer`, con qué lo demostraron, qué se corrigió y qué queda |
+| Revisión | Qué encontró el `reviewer`, con qué lo demostró, qué se corrigió y qué queda |
 | Cómo se probó | Los comandos y lo que no se probó |
+| Para probar afuera | Los escenarios que quedan para las pruebas de punta a punta, con lo que hace falta |
 
 **Leé siempre lo de «Mirá esto».** Ahí van los cambios de login y permisos, pagos, datos personales, migraciones y contratos. Si el PR es un borrador, quedó algo bloqueante sin resolver y lo dice primero. Todavía nadie usa la app antes del PR: si cambió una pantalla, probala vos.
 
@@ -182,7 +177,7 @@ En un proyecto que ya existe, sumá dos cosas una sola vez. `/codev:new-project`
 
 Cuatro skills sueltas, adaptadas de [pstack](https://github.com/cursor/plugins/tree/main/pstack). Se piden hablando:
 
-- **La guía para usar la app** (`create-verification-skill`) conviene armarla una vez por proyecto, apenas la app arranca en local. La sigue el `tester`. Sin ella intenta levantar la app con lo que diga el `CLAUDE.md`, y si no puede te lo avisa en el PR. Si la app cambió mucho, pedile «actualizá la guía».
+- **La guía para usar la app** (`create-verification-skill`) es solo a pedido. En una feature, codev llega hasta los tests unitarios y no abre la app: las pruebas de punta a punta van en otro repo, y el PR le deja la lista.
 - **Qué puede romper un cambio** (`blast-radius`) sirve cuando un PR chico te da desconfianza. En login, pagos, datos personales, migraciones y contratos, el `reviewer` ya lo hace solo.
 - **Errores que se repiten** (`correct`): en vez de sumar otra regla escrita, busca que el error falle solo, con un tipo, un lint o un test.
 - **Entender algo** (`teach`): «explicame el PR 18» explica lo que ya está hecho. Si querés que te explique mientras trabaja, decí «de a bloques».
@@ -195,7 +190,6 @@ Un ejemplo inventado, en un proyecto con Nest. De corrido, después de tu OK al 
 >
 > ▸ Plan · 4 bloques, comentado en el issue
 > ▸ Código · 4 commits · `pnpm test` · 31 ✔
-> ▸ App · 3 criterios · anda
 > ▸ Revisión · 1 importante corregido
 >
 > **#12 · Listar las propiedades de cada dueño · PR #18**
@@ -204,7 +198,7 @@ Un ejemplo inventado, en un proyecto con Nest. De corrido, después de tu OK al 
 >
 > **Mirá esto:** el filtro por dueño en `properties.service.ts:24` y la migración del índice.
 >
-> **Pruebas:** `pnpm test` · 32 ✔ · lint ✔ · typecheck ✔. El tester recorrió los 3 criterios en la app.
+> **Pruebas:** `pnpm test` · 32 ✔ · lint ✔ · typecheck ✔. 2 de 3 criterios con test; el paginado en pantalla queda para punta a punta.
 >
 > **Pendiente:** buscar por dirección, como issue nuevo.
 
@@ -219,7 +213,7 @@ De a bloques, primero el plan:
 > 1. **Página vacía en la web** · `PropertiesList.tsx` · chico
 > 2. **Servicio y controller** · `properties.service.ts`, `properties.controller.ts` y sus tests
 > 3. **Índice por dueño** · una migración nueva · delicado: toca una tabla con datos
-> 4. **Listado en la web** · `PropertiesList.tsx` y los escenarios del issue en `12-listar-propiedades.feature`
+> 4. **Listado en la web** · `PropertiesList.tsx` y su test
 >
 > **Opciones:** paginar con offset (simple, el que recomiendo) o con cursor (aguanta mejor muchas filas, pero es más trabajo).
 >
@@ -287,7 +281,7 @@ Con «tengo una idea…» o «¿qué te parece si…?», codev piensa la idea co
 
 `/codev:new-project` se escribe a propósito: Claude no la usa por su cuenta. En un repo vacío o recién creado:
 
-1. Te pregunta todo junto: nombre, descripción e idioma; dónde vive la doc (Drive, Notion o el repo); los países de tus usuarios; el stack y la carpeta de los `.feature`.
+1. Te pregunta todo junto: nombre, descripción e idioma; dónde vive la doc (Drive, Notion o el repo); los países de tus usuarios; y el stack.
 2. Te muestra qué archivos va a crear y espera tu OK.
 3. Crea las plantillas de issues y PR, el hook `pre-push`, `docs/flujo-de-trabajo.md`, el ADR 0000, el `CLAUDE.md` base y `.claude/settings.json` con codev activado.
 4. En un repo vacío hace el primer commit en `main` y el push lo hacés vos. Si el repo ya tiene commits, trabaja en la rama `chore/flujo-codev` y abre un PR.
@@ -332,7 +326,7 @@ Porque cada uno arranca sin contexto, gasta sus propios tokens y se pisa con los
 En los planes pagos, `/usage` separa el gasto por skill, subagente y plugin.
 
 **¿Qué modelo usa cada uno?**
-La sesión principal, el que elijas (se recomienda Opus). Ella elige el de cada subagente según la dificultad: uno más barato si el plan está claro, y uno de los más capaces para lo enredado, lo delicado y la revisión. Te dice cuál usó en cada etapa. Si querés uno en particular, pedíselo («el plan hacelo con Fable») o dejalo escrito en el `CLAUDE.md` del proyecto. En Copilot se usa lo que elijas en su selector. El porqué está en el [diseño, §7.5](diseno.md#75-modelos).
+La sesión principal, el que elijas (se recomienda Sonnet, para cuidar el límite del plan). Ella elige el de cada subagente según la dificultad: uno más barato si el plan está claro, y uno de los más capaces para lo enredado, lo delicado y la revisión. Te dice cuál usó en cada etapa. Si querés uno en particular, pedíselo («el plan hacelo con Fable») o dejalo escrito en el `CLAUDE.md` del proyecto. En Copilot se usa lo que elijas en su selector. El porqué está en el [diseño, §7.4](diseno.md#74-modelos).
 
 **¿Las guardas me frenan a mí en la terminal?**
 No. Son un hook de Claude Code: frenan solo los comandos que corre Claude. A vos te frenan el push a `main` el hook `pre-push` de git que deja `new-project` y el ruleset «Protect main» de GitHub.

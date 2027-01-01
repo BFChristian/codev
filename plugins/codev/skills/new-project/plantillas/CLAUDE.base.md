@@ -15,7 +15,7 @@
 ## Flujo: el de codev, con estas diferencias
 
 - Guía completa: `docs/flujo-de-trabajo.md`.
-- Los escenarios Gherkin del issue van a `{{carpeta_features}}/<n>-<slug>.feature`.
+- Los escenarios Gherkin del issue se cubren con tests unitarios. Las pruebas de punta a punta van en otro repo.
 - Áreas de commit: se definen cuando exista el código.
 
 ## Convenciones

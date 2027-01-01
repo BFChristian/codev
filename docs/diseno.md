@@ -8,7 +8,7 @@ Para usarlo, la [guía de uso](uso.md). Para ver cómo está armado, con diagram
 
 - **codev** es una suite de Claude Code que lleva un pedido hasta el PR. En una feature, Christian da un solo OK, al issue, y recibe un PR con una guía de lectura. En un cambio chico, o si lo pide, va de a bloques, con el diff y una pausa en cada uno.
 - Es un plugin, `codev`, dentro del catálogo `bfchristian` de este repo.
-- **El maestro es la sesión principal** de Claude Code con el estilo `codev`: es la única que habla con Christian y reparte el trabajo. El `planner` investiga y arma el plan, el `dev` lo implementa, el `tester` usa la app y el `reviewer` revisa al final. Los subagentes son pocos porque cada uno arranca sin la conversación y gasta sus propios tokens.
+- **El maestro es la sesión principal** de Claude Code con el estilo `codev`: es la única que habla con Christian y reparte el trabajo. El `planner` investiga y arma el plan, el `dev` lo implementa y el `reviewer` revisa al final. Los subagentes son pocos porque cada uno arranca sin la conversación y gasta sus propios tokens.
 - A codev se le habla normal: «implementá el 12» o «tengo una idea…». Los comandos con slash existen, pero no hacen falta.
 - **Se activa por repo** (§9), solo en los proyectos de desarrollo: así su estilo y sus skills no se meten en otras sesiones.
 - Los nombres de las piezas van en inglés. Sus descripciones y textos, en español.
@@ -32,7 +32,7 @@ codev/
 │   │   ├── standards/                  # §6.1 · buenas prácticas por tema
 │   │   │   ├── SKILL.md
 │   │   │   └── temas/                  # un archivo corto por tema
-│   │   ├── bdd/SKILL.md                # §6.3 · escenarios que se corren
+│   │   ├── bdd/SKILL.md                # §6.3 · escenarios y tests unitarios
 │   │   ├── create-verification-skill/SKILL.md  # §6.2 · guía para usar la app
 │   │   ├── blast-radius/SKILL.md       # §6.2 · qué puede romper un cambio
 │   │   ├── correct/SKILL.md            # §6.2 · errores que se repiten
@@ -44,8 +44,7 @@ codev/
 │   └── agents/
 │       ├── planner.md                  # §7.1 · codev:planner
 │       ├── dev.md                      # §7.2 · codev:dev
-│       ├── reviewer.md                 # §7.3 · codev:reviewer
-│       └── tester.md                   # §7.4 · codev:tester
+│       └── reviewer.md                 # §7.3 · codev:reviewer
 ├── .github/workflows/ci.yml            # §10 · node --test y validate en cada PR
 ├── tests/                              # node --test, sin dependencias
 └── docs/
@@ -67,11 +66,10 @@ codev/
 | `blast-radius` | Skill | «¿qué puede romper esto?»; también la lee el `reviewer` | Qué puede romper un cambio fuera de su diff | — |
 | `correct` | Skill | «siempre pasa lo mismo con…» | Errores repetidos que pasan a un tipo, un lint o un test | — |
 | `teach` | Skill | «explicame cómo anda…» | Explica un cambio o una parte del código | — |
-| `bdd` | Skill | La leen el `planner` y el `dev`, o «pasá los escenarios del 12 a tests» | Los escenarios del issue pasan a tests, sin cambiarlos | — |
+| `bdd` | Skill | La leen el `planner` y el `dev`, o «cubrí los escenarios del 12 con tests» | Los escenarios del issue se cubren con tests unitarios, sin cambiarlos | — |
 | `planner` | Subagente | Lo llama `implement` | Investiga el issue y arma el plan en bloques, de solo lectura | — |
 | `dev` | Subagente | Lo llama `implement` | Implementa el plan, entero o de a un bloque, con sus tests y commits, sin push | — |
 | `reviewer` | Subagente | Lo llama `implement` antes del PR | Revisión independiente, de solo lectura | #2 |
-| `tester` | Subagente | Lo llama `implement` si cambió una pantalla o una API | Usa la app como una persona y la compara con los criterios | — |
 | `new-project` | Skill | `/codev:new-project` | Prepara un repo con el flujo | #3 |
 
 **Nombres:** el catálogo se llama `bfchristian`, para poder sumar otros plugins más adelante, y el plugin `codev`. Se instala como `codev@bfchristian`. El nombre del plugin tiene que ser el mismo en `marketplace.json` y en `plugin.json`.
@@ -178,7 +176,7 @@ Cada fila es un caso de test en `tests/guard-git.test.mjs`.
 
 | Subagente | git | `gh` |
 | --- | --- | --- |
-| `planner`, `reviewer` y `tester` | Solo leer | Solo leer |
+| `planner` y `reviewer` | Solo leer | Solo leer |
 | `dev` | Leer, `add`, `mv`, `rm` y `commit`, sin `--amend` | Solo leer |
 
 Es una lista de lo permitido: lo que no está, se frena. La sesión principal y los subagentes que no son de codev siguen con las reglas de la tabla de arriba. No cubre los archivos que se cambian desde Bash sin git (`sed -i`, `>`).
@@ -218,13 +216,12 @@ La sesión principal orquesta y es la única que habla con Christian. Los subage
 | Plan | `planner`. Las dudas de negocio se preguntan antes de programar. Si no hay, se comenta en el issue y sigue | Un bloque chico lo planifica la sesión, sin el `planner`. Se explica y espera el OK |
 | Código | Un solo encargo al `dev` con todos los bloques, y un commit por bloque | Un encargo por bloque. La sesión muestra el diff, espera el OK y commitea |
 | Bloque chico | Lo hace el `dev`, dentro del encargo | Lo hace la sesión |
-| Modelos | Los elige la sesión en cada llamada (§7.5) | Igual |
+| Modelos | Los elige la sesión en cada llamada (§7.4) | Igual |
 | Verificación | La sesión corre lint, typecheck y tests, y mira commits y archivos. El diff entero lo lee el `reviewer` | La sesión lee el diff de cada bloque y corre todo al final |
-| Uso de la app | Si cambió una pantalla o una API, el `tester` recorre los criterios (§7.4). Lo que falla vuelve al `dev` | Igual, y cada problema se cuenta |
 | Revisión | Bloqueantes e Importantes vuelven al `dev`; un bug sin demostrar, primero para reproducirlo. El `reviewer` mira solo las correcciones, hasta 2 vueltas | Cada hallazgo se cuenta con una propuesta, y se corrige como un bloque más |
 | PR | Con la guía de lectura. Si queda un Bloqueante, como borrador | Con la guía de lectura |
 
-**Dudas de negocio.** Nunca se suponen, por chicas que sean: un error ahí se descubre recién en el PR, con todo hecho. Se buscan en tres momentos: al redactar el issue, en el plan (el `planner` las devuelve con opciones y sus supuestos solo pueden ser técnicos) y al final (el `tester` y el `reviewer` marcan con «(negocio)» lo que el código decidió sin que nadie lo dijera). El `dev` también frena si encuentra una. Lo técnico lo sigue resolviendo codev.
+**Dudas de negocio.** Nunca se suponen, por chicas que sean: un error ahí se descubre recién en el PR, con todo hecho. Se buscan en tres momentos: al redactar el issue, en el plan (el `planner` las devuelve con opciones y sus supuestos solo pueden ser técnicos) y al final (el `reviewer` marca con «(negocio)» lo que el código decidió sin que nadie lo dijera). El `dev` también frena si encuentra una. Lo técnico lo sigue resolviendo codev.
 
 Las pregunta la sesión principal con el diálogo de opciones de la herramienta, porque en Claude Code los subagentes [no lo tienen](https://code.claude.com/docs/en/agent-sdk/user-input#limitations). `AskUserQuestion` acepta de 1 a 4 preguntas con 2 a 4 opciones, y siempre deja escribir otra respuesta. En Copilot CLI es `ask_user`, que se apaga con `--no-ask-user`. Donde no haya diálogo van numeradas en el chat. Si el diálogo se cierra solo (`askUserQuestionTimeout`, apagado por defecto), no cuenta como respuesta. Lo contestado queda en el issue. Es una instrucción y no una guarda: puede fallar, y por eso la mira también el `reviewer`.
 
@@ -234,7 +231,7 @@ Las pregunta la sesión principal con el diálogo de opciones de la herramienta,
 
 **El plan guardado.** Es un comentario del issue que empieza con `<!-- codev:plan -->`, con el modo, la rama, los bloques y las decisiones. La rama es `<tipo>/<n>-<slug>`, desde `main` actualizado.
 
-**La guía de lectura del PR.** Está para que Christian decida sin leer todo el código: en corto, criterios con su test, su resultado y lo que se vio en la app, decisiones (las de negocio que contestó Christian y las técnicas que eligió codev), «Mirá esto» (hasta 5 líneas delicadas), revisión y cómo se probó. Lo delicado —login y permisos, pagos, datos personales, migraciones y contratos— siempre va en «Mirá esto». Un criterio sin test, o una pantalla que nadie probó, se dice. El título es un commit convencional con el número del issue, porque el squash lo deja como commit en `main`. Nunca mergea.
+**La guía de lectura del PR.** Está para que Christian decida sin leer todo el código: en corto, criterios con su test y su resultado, decisiones (las de negocio que contestó Christian y las técnicas que eligió codev), «Mirá esto» (hasta 5 líneas delicadas), revisión, cómo se probó y qué queda para probar afuera. Lo delicado —login y permisos, pagos, datos personales, migraciones y contratos— siempre va en «Mirá esto». Un criterio sin test, o una pantalla que nadie probó, se dice. El título es un commit convencional con el número del issue, porque el squash lo deja como commit en `main`. Nunca mergea.
 
 **Retomar.** Con «sigamos con el 12», o cuando encuentra trabajo empezado, la sesión principal se pasa a la rama, lee el último comentario `<!-- codev:plan -->` escrito con la cuenta de `gh` de Christian (`viewerDidAuthor`) y lo compara con los commits de la rama (`git log main..HEAD`) y lo que no está commiteado. Le cuenta a Christian qué está hecho y qué sigue: en autónomo continúa, en guiado espera el OK. Un plan sin modo, de antes de la 0.6.0, es guiado. Los bloques hechos salen de los commits y no de casillas en el comentario: hay una sola fuente y nada que mantener sincronizado. En un repo público cualquiera puede comentar con esa marca: un plan de otra cuenta no se usa y se avisa. Si hay rama pero no plan, el planner planifica lo que falta. Si la rama ya tiene un PR abierto, pregunta qué hacer.
 
@@ -300,14 +297,14 @@ Las cuatro se usan hablando, así que su descripción está en el contexto en to
 ---
 name: create-verification-skill
 description: Arma o actualiza la guía del proyecto para abrir la app, usarla como un usuario y guardar evidencia (skill verify-<app>).
-when_to_use: Cuando Christian pide que codev pueda probar la app de verdad («armá la guía para probar la app») o cuando la que existe quedó vieja.
+when_to_use: Solo si Christian la pide («armá la guía para probar la app», «actualizá la guía»).
 argument-hint: "[app o función]"
 ---
 ```
 
 Arma en el proyecto `.claude/skills/verify-<app>/`: cómo arrancar la app, chequearla, usarla, guardar evidencia y limpiar, con un mapa de sus funciones principales. La prueba una vez de punta a punta; si no pudo, es un borrador y lo dice. También la actualiza cuando la app cambia, por eso no hay una skill aparte de mantenimiento. No toca el código de la app, no guarda credenciales y corre solo en local.
 
-La usa el `tester` (§7.4) cuando cambió una pantalla o una API.
+Queda solo a pedido: ninguna otra pieza la usa ni la propone, porque codev llega hasta los tests unitarios (§6.3).
 
 #### `blast-radius`
 
@@ -355,21 +352,24 @@ Explica algo que ya existe, por capas y en el chat, sin cambiar nada. Separa lo 
 ```yaml
 ---
 name: bdd
-description: Convierte los escenarios Gherkin del issue en tests que se corren, sin cambiar lo que Christian aprobó.
-when_to_use: Cuando un issue trae Gherkin, o cuando Christian pide escribir escenarios o pasarlos a tests.
+description: Escribe los escenarios Gherkin del issue y los cubre con tests unitarios, sin cambiar lo que Christian aprobó.
+when_to_use: Cuando un issue trae Gherkin, o cuando Christian pide escribir escenarios o cubrirlos con tests.
 argument-hint: "[n del issue]"
 ---
 ```
 
-El issue que aprueba Christian pasa a ser la prueba de que la feature está. Cada bloque trae los escenarios que completa: primero se ven fallar, después se escribe el código. Antes iban todos en el primer bloque, pero eso dejaba tests en rojo o salteados entre commits.
+Los escenarios del issue que aprueba Christian son los criterios de la feature. Cada bloque trae los tests unitarios de los que completa: primero se ven fallar, después se escribe el código.
 
-- **La regla que importa:** nadie cambia, saltea ni afloja un escenario aprobado. Si está mal, se le pregunta a Christian y se cambia primero en el issue. El `reviewer` compara el `.feature` con el issue.
-- **La herramienta la pone el proyecto.** Si no tiene, en TypeScript se recomienda [playwright-bdd](https://github.com/vitalets/playwright-bdd), que trae [su propia skill](https://vitalets.github.io/playwright-bdd/#/getting-started/agent-skill) para los detalles: codev no los repite.
-- **Es una skill y no un subagente,** como estaba anotado. El `dev` ya tiene el contexto del bloque; otro agente lo leería todo de nuevo. La leen el `planner`, para repartir los escenarios, y el `dev`.
+- **Hasta dónde llega codev:** los tests unitarios. Las pruebas de punta a punta las hace otro agente, en otro repo. Lo que no se puede cubrir con unitarios va al PR en «Para probar afuera», con lo que hace falta para probarlo.
+- **La regla que importa:** nadie cambia ni afloja un escenario aprobado. Si está mal, se le pregunta a Christian y se cambia primero en el issue.
+- **Gana el proyecto:** si su `CLAUDE.md` pide pasar los escenarios a un `.feature`, se hace.
+- **Es una skill y no un subagente:** el `dev` ya tiene el contexto del bloque; otro agente lo leería todo de nuevo. La leen el `planner`, para repartir los escenarios, y el `dev`.
+
+**Descartado:** un subagente `tester` que usaba la app con Playwright. Salió en la 0.7.0 y se sacó en la 0.7.1, porque Christian hace esas pruebas en otro repo.
 
 ## 7. Subagentes
 
-Los cuatro trabajan para la sesión principal y nunca hablan con Christian. Ninguno tiene la herramienta `Agent`, así no lanzan otros subagentes por su cuenta. Los subagentes de un plugin no aceptan `hooks` ni `permissionMode`, así que lo que pueden hacer depende de `tools` y de sus instrucciones. Las guardas de §4 igual corren adentro de cada uno.
+Los tres trabajan para la sesión principal y nunca hablan con Christian. Ninguno tiene la herramienta `Agent`, así no lanzan otros subagentes por su cuenta. Los subagentes de un plugin no aceptan `hooks` ni `permissionMode`, así que lo que pueden hacer depende de `tools` y de sus instrucciones. Las guardas de §4 igual corren adentro de cada uno.
 
 ### 7.1 `planner`
 
@@ -387,7 +387,7 @@ Recibe el número del issue y, si se retoma o hay que ajustar, lo que ya está h
 Cómo corta los bloques:
 
 - Un bloque se puede mostrar y probar solo, y deja el repo andando.
-- Los tests van en el mismo bloque que su código. Si el issue trae Gherkin, cada bloque lleva los escenarios que completa (§6.3).
+- Los tests van en el mismo bloque que su código. Si el issue trae Gherkin, cada bloque lleva los escenarios que completa con tests unitarios (§6.3).
 - Primero va lo que otros bloques necesitan.
 - Marca los bloques **chicos** (pocas líneas en archivos que ya existen) y los **delicados** (datos existentes, concurrencia, seguridad o un contrato).
 - Con más de 8 bloques, propone partir el issue.
@@ -420,7 +420,7 @@ effort: high
 
 Recibe el número del issue; si no se lo pasan, lo saca del nombre de la rama. Lee lo commiteado (`git diff main...HEAD`), lo que todavía no está commiteado (`git diff HEAD`, `git status --short` y los archivos nuevos), el issue y, si está, el comentario del plan escrito con la cuenta de Christian. Lee las dos cosas por si queda algo sin commitear. Revisa:
 
-- Que cada criterio del issue tenga código y un test que fallaría sin ese código, y que cada escenario Gherkin del issue esté en su `.feature`, igual y sin saltear.
+- Que cada criterio del issue tenga código y un test que fallaría sin ese código, o que figure como «Punta a punta», con el motivo.
 - Bugs: casos borde, errores, permisos, concurrencia y lo que ya usaba ese código.
 - Tests aflojados: aserciones más débiles, tests salteados, mocks que tapan lo que se prueba o escenarios cambiados.
 - Las convenciones y reglas del `CLAUDE.md` del proyecto (lo carga solo, como todo subagente).
@@ -446,31 +446,16 @@ Devuelve una tabla, los puntos que conviene que lea Christian y un veredicto, «
 
 El veredicto es «Corregir antes» si hay algún hallazgo Bloqueante; si no, «Listo para PR».
 
-### 7.4 `tester`
+### 7.4 Modelos
 
-```yaml
----
-name: tester
-description: Usa la app como una persona y dice si cumple los criterios del issue, con evidencia. Usar si cambió una pantalla o una API.
-tools: Read, Glob, Grep, Bash, Skill, mcp__playwright__*
-effort: high
----
-```
-
-Usa la app como una persona y dice si cumple los criterios, con evidencia. Corre solo si cambió una pantalla o una API, después de la verificación y antes del `reviewer`, para que este lea el código ya corregido. No lee el diff, así prueba lo que se pidió y no lo que se programó.
-
-Sigue la guía `verify-*` del proyecto (§6.2). Sin guía se arregla con los comandos del `CLAUDE.md` y lo avisa. Maneja la app con lo que diga la guía, el Playwright del proyecto, `playwright-cli` o el MCP de Playwright si está conectado. Un subagente de un plugin no puede traer su propio MCP, y codev no instala nada: si no hay con qué, queda «Sin probar». No usa el navegador personal de Christian, que tiene sus sesiones abiertas.
-
-Además de los criterios, prueba alrededor del cambio: vacío, repetido, doble clic, sin permiso y en celular. Lo que no vio funcionar es «Sin probar», nunca «Anda». No edita el repo; la guarda le deja lo mismo que al `reviewer`.
-
-### 7.5 Modelos
+**Para la sesión principal se recomienda Sonnet.** La sesión es la que queda abierta todo el trabajo: con Opus se llega antes al límite de uso. Lo que más criterio pide, planificar algo enredado, lo delicado y la revisión, va a un subagente con un modelo más capaz. Si la sesión se queda corta al entender el pedido o al repartir, se cambia con `/model`.
 
 Ningún subagente fija su modelo: lo elige la sesión principal en cada llamada, según la dificultad. Así codev no queda atado a los nombres de hoy y sirve igual en otras herramientas.
 
-- **Cómo se resuelve en Claude Code:** gana el parámetro `model` de la llamada; después, `CLAUDE_CODE_SUBAGENT_MODEL`; si no hay nada, [el modelo de la sesión](https://code.claude.com/docs/en/sub-agents#choose-a-model). Con la sesión en Opus y sin parámetro, todo corre en Opus, también el `dev`, que es donde se va casi todo el gasto. Por eso `implement` tiene un criterio corto y no lo deja librado a la herencia.
+- **Cómo se resuelve en Claude Code:** gana el parámetro `model` de la llamada; después, `CLAUDE_CODE_SUBAGENT_MODEL`; si no hay nada, [el modelo de la sesión](https://code.claude.com/docs/en/sub-agents#choose-a-model). Con la sesión en Sonnet y sin parámetro, todo corre en Sonnet, también la revisión; con la sesión en Opus, todo en Opus, también el `dev`, que es donde más se gasta. Por eso `implement` tiene un criterio corto y no lo deja librado a la herencia.
 - **El criterio:** uno más barato si el plan está claro; uno de los más capaces para lo enredado, lo delicado y la revisión; y el `reviewer`, si se puede, con otro modelo que el `dev`.
 - **En Copilot** no se pasa nada: se usa lo que Christian elija en su selector. [Copilot Fusion](https://docs.github.com/en/copilot/concepts/models/copilot-fusion) elige modelos por pedido, pero va aparte de los subagentes, y cómo se combinan no está documentado.
-- **El esfuerzo** sigue en `high` para los cuatro.
+- **El esfuerzo** sigue en `high` para los tres.
 - **Se pierde** que el gasto sea siempre el mismo: depende de lo que elija la sesión. Cada etapa dice qué modelo usó, para poder compararlo con `/usage`.
 
 ## 8. Skill `new-project`
@@ -488,7 +473,7 @@ Prepara un repo vacío o recién creado con el flujo. Primero pregunta, todo jun
 - Nombre y descripción del proyecto, e idioma.
 - Dónde vive la doc: Drive, Notion o el repo.
 - Los países de las personas que lo van a usar.
-- El stack, si ya se sabe, y la carpeta de los `.feature`.
+- El stack, si ya se sabe.
 
 Después crea, en el primer commit si el repo está vacío o en una rama con PR si no:
 
@@ -518,7 +503,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 | --- | --- |
 | Trabajar desde un issue, Definition of Ready y of Done | Contexto, etapa y países |
 | Formato de rama, commit y PR | Áreas de commit (`web`, `api`, `db`…) |
-| Los Gherkin del issue pasan a `.feature` | Carpeta de los `.feature` y herramientas de test |
+| Los Gherkin del issue se cubren con tests unitarios | Herramientas de test, y si usa `.feature` |
 | ADR para las decisiones técnicas | Dónde vive la doc y qué leer antes de codear |
 | Nunca push a `main` ni merge (guardas) | Stack y comandos |
 | Estilo, subagentes, skills y plantillas | Reglas del dominio |
@@ -555,8 +540,7 @@ Termina con la lista de clics de la sección «Configuración inicial» de `docs
 
 - Repartir entre varios `dev` a la vez, solo si las partes no comparten archivos, tienen acordado el contrato entre ellas y cada una se prueba sola. Cada uno en su propia copia del repo. Antes hay que medir que ahorre tiempo sin gastar mucho más.
 - Evals: casos fijos para saber si una versión mejora o empeora, con bugs puestos a propósito para el `reviewer`.
-- Diseño de interfaz: dirección visual antes de programar, y que el `tester` también mire cómo se ve.
-- Que `new-project` pregunte por la herramienta de BDD y la deje configurada.
+- Diseño de interfaz: dirección visual antes de programar.
 - Skill para atender los comentarios de un PR («mirá lo que comentaron»): los agrupa y los resuelve con el `dev`, en el modo del issue.
 - Mover la tarjeta del Project a In progress al crear la rama. Requiere `gh auth refresh -s project`.
 - Medir lo que cuesta el plugin con `claude plugin details codev` y recortar descripciones si hace falta.

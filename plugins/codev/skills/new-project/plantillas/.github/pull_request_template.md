@@ -6,9 +6,9 @@ Closes #
 
 ## Criterios
 
-| Criterio | Test | Resultado | En la app |
-| --- | --- | --- | --- |
-| | `{{carpeta_features}}/…` | | |
+| Criterio | Test | Resultado |
+| --- | --- | --- |
+| | | |
 
 ## Decisiones
 
@@ -27,4 +27,8 @@ Closes #
 - [ ] Lint, typecheck y tests en verde
 - [ ] Probado a mano:
 
-<!-- Lo que no se probó. Si cambia la interfaz, capturas de antes y después. -->
+<!-- Lo que no se probó. -->
+
+## Para probar afuera
+
+<!-- Los escenarios que quedan para las pruebas de punta a punta: dónde se entra, qué datos hacen falta y qué se tiene que ver. O «Nada». -->
