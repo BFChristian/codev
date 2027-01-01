@@ -16,7 +16,7 @@ El estilo `codev` define cómo se cuenta el trabajo: el plan antes de editar, lo
    - Nombre del proyecto, descripción en una línea e idioma. Por defecto, español rioplatense con voseo.
    - Dónde vive la doc: Google Drive, Notion o el repo (`docs/`). Si es Drive o Notion, el link a la carpeta o página principal.
    - Los países de las personas que lo van a usar, para las reglas de datos personales.
-   - El stack, si ya se sabe, y la carpeta de los `.feature`. Por defecto, `tests/features`.
+   - El stack, si ya se sabe.
 3. **Mostrá el plan** como dice el estilo: los archivos que vas a crear y si van en el primer commit o en una rama con PR. Esperá el OK.
 4. **Prepará la rama.**
    - Repo vacío: trabajá en `main`. Si la rama sin commits tiene otro nombre, renombrala con `git symbolic-ref HEAD refs/heads/main`.
@@ -30,7 +30,6 @@ El estilo `codev` define cómo se cuenta el trabajo: el plan antes de editar, lo
    | `{{idioma}}` | El idioma, como en «español rioplatense, con voseo» |
    | `{{doc}}` | Dónde vive la doc: «Google Drive», «Notion» o «este repo» |
    | `{{doc_url}}` | El link a la doc. Si vive en el repo, `docs/` |
-   | `{{carpeta_features}}` | La carpeta de los `.feature`, sin barra final |
    | `{{paises}}` | Los países, como en «Argentina y Unión Europea», o «A definir» |
    | `{{stack}}` | El stack, o «A definir.» |
 

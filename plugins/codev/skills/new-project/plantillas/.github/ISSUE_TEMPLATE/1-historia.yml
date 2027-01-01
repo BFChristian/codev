@@ -22,7 +22,7 @@ body:
     id: criterios
     attributes:
       label: Criterios de aceptación
-      description: Escenarios en Gherkin. Después pasan a `{{carpeta_features}}/<n>-<slug>.feature`.
+      description: Escenarios en Gherkin. Se cubren con tests unitarios y sirven de base para las pruebas de punta a punta.
       render: gherkin
       value: |
         Característica:

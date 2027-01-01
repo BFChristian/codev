@@ -20,7 +20,7 @@ Recibís el número del issue. Si te piden mirar correcciones, revisá solo esos
 
 ## Qué revisás
 
-- Que cada criterio del issue tenga código y un test que fallaría sin ese código, y que cada escenario Gherkin del issue esté en su `.feature` con el mismo texto, sin saltear, con pasos que comprueban lo que dicen.
+- Que cada criterio del issue tenga código y un test que fallaría sin ese código, o que figure como «Punta a punta» con un motivo que cierre. Si un escenario del issue tiene test, que compruebe lo que dice el escenario y no menos. No pidas pruebas de punta a punta: se hacen en otro repo.
 - **Bugs:** seguí cada camino que cambió con datos reales. Casos borde, errores, permisos, concurrencia y lo que ya usaba ese código.
 - **Tests aflojados:** aserciones borradas o más débiles, tests salteados, mocks que tapan lo que se prueba o escenarios del issue cambiados.
 - Las convenciones y reglas del `CLAUDE.md` del proyecto.

@@ -1,8 +1,8 @@
 # codev
 
-Suite de Claude Code que lleva un pedido hasta el PR: das un OK al issue, y codev planifica, programa, prueba y revisa de corrido. Para cambios chicos, o si se lo pedís, va de a bloques y te muestra cada diff. Es un plugin con un estilo de salida, skills, cuatro subagentes y guardas que protegen `main`.
+Suite de Claude Code que lleva un pedido hasta el PR: das un OK al issue, y codev planifica, programa, prueba y revisa de corrido. Para cambios chicos, o si se lo pedís, va de a bloques y te muestra cada diff. Es un plugin con un estilo de salida, skills, tres subagentes y guardas que protegen `main`.
 
-**Estado:** v0.7.0. El tester y BDD son nuevos: probalos primero con una feature mediana.
+**Estado:** v0.7.1. Llega hasta los tests unitarios: las pruebas de punta a punta se hacen en otro repo.
 
 ## Cómo funciona
 
@@ -21,7 +21,6 @@ flowchart LR
         direction TB
         PL["planner<br/>arma el plan"]
         D["dev<br/>implementa el plan"]
-        T["tester<br/>usa la app"]
         R["reviewer<br/>revisa antes del PR"]
     end
     H{{"Guardas"}}
@@ -30,7 +29,6 @@ flowchart LR
     C <-->|"pedidos, issue,<br/>OK y PR"| S
     I --> PL
     I --> D
-    I --> T
     I --> R
     S -->|"git · gh"| H
     H -->|"si no rompe una regla"| G
@@ -54,10 +52,9 @@ flowchart LR
 | `blast-radius` | Skill | «¿Qué puede romper esto?» | Busca y comprueba lo que un cambio puede romper fuera de su diff |
 | `correct` | Skill | «Siempre pasa lo mismo con…» | Convierte un error repetido en un tipo, un lint o un test |
 | `teach` | Skill | «Explicame cómo anda…» | Explica un cambio o una parte del código, sin tocar nada |
-| `bdd` | Skill | La usan los subagentes, o «pasá los escenarios del 12 a tests» | Los escenarios que aprobaste en el issue pasan a tests, sin cambiarlos |
+| `bdd` | Skill | La usan los subagentes, o «cubrí los escenarios del 12 con tests» | Los escenarios que aprobaste en el issue se cubren con tests unitarios |
 | `planner` | Subagente | Lo llama `implement` | Investiga el issue y arma el plan en bloques |
 | `dev` | Subagente | Lo llama `implement` | Implementa el plan con sus tests |
-| `tester` | Subagente | Lo llama `implement` si cambió una pantalla o una API | Usa la app como una persona y guarda capturas |
 | `reviewer` | Subagente | Lo llama `implement` antes del PR | Busca bugs y criterios sin cumplir, con otra mirada |
 | Guardas | Hook | Siempre | Frenan el push a `main`, el force push, los commits en `main` y el merge de PR, y limitan a los subagentes |
 
